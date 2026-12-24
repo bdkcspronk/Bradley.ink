@@ -261,9 +261,16 @@
         const w = ctx.measureText(d.name).width;
         const g = d.r + 7;
         const spots = [[d.x + g, d.y], [d.x - g - w, d.y], [d.x - w / 2, d.y - g - 6], [d.x - w / 2, d.y + g + 6]];
-        const spot = spots.find(([x, y]) => x > -W / 2 + 4 && x + w < W / 2 - 4
-          && !taken.some((b) => x < b[2] && x + w > b[0] && y - 9 < b[3] && y + 9 > b[1]));
-        if (!spot) continue;
+        const ring = [];
+        for (let far = 22; far < 70; far += 12) {
+          for (let k = 0; k < 12; k++) {
+            const a = (k * Math.PI) / 6;
+            ring.push([d.x + far * Math.cos(a) - (Math.cos(a) < -0.1 ? w : Math.cos(a) < 0.1 ? w / 2 : 0), d.y + far * Math.sin(a)]);
+          }
+        }
+        const spot = [...spots, ...ring].find(([x, y]) => x > -W / 2 + 4 && x + w < W / 2 - 4
+          && !taken.some((b) => x < b[2] && x + w > b[0] && y - 9 < b[3] && y + 9 > b[1]))
+          || [Math.min(spots[0][0], W / 2 - w - 4), d.y - 16];
         taken.push([spot[0], spot[1] - 9, spot[0] + w, spot[1] + 9]);
         ctx.strokeStyle = '#17130a';
         ctx.lineWidth = 5;
@@ -316,10 +323,10 @@
       const dx = e.clientX - grip.x;
       const dy = e.clientY - grip.y;
       grip = { x: e.clientX, y: e.clientY, moved: grip.moved + Math.abs(dx) + Math.abs(dy) };
-      if (grip.moved > 4) turn(dx * 0.35, -dy * 0.35);
+      if (grip.moved > 8) turn(dx * 0.35, -dy * 0.35);
     });
     canvas.addEventListener('pointerup', (e) => {
-      if (grip && grip.moved <= 4) {
+      if (grip && grip.moved <= 8) {
         const box = canvas.getBoundingClientRect();
         const x = e.clientX - box.left - W / 2;
         const y = e.clientY - box.top - H / 2;

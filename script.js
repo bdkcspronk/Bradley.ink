@@ -4,8 +4,8 @@ const readout = document.getElementById('readout');
 const narrow = window.matchMedia('(max-width: 700px)');
 
 const layouts = {
-  wide: { w: 1280, h: 350, fan: 0.4, rays: 25, lamp: [110, 0], lenses: [[395, 300, 122], [760, 400, 122]], screen: 1160, label: 15 },
-  narrow: { w: 620, h: 330, fan: 0.36, rays: 17, lamp: [60, 0], lenses: [[240, 122, 74]], screen: 545, label: 24 },
+  wide: { w: 1280, h: 366, fan: 0.4, rays: 25, lamp: [110, 0], lenses: [[395, 300, 122], [760, 400, 122]], screen: 1160 },
+  narrow: { w: 620, h: 350, fan: 0.36, rays: 17, lamp: [60, 0], lenses: [[240, 122, 74]], screen: 545 },
 };
 
 let layout, lamp, lenses, screenX;
@@ -65,7 +65,7 @@ function trace(angle) {
   let p = { ...lamp };
   let d = { x: Math.cos(angle), y: Math.sin(angle) };
   const path = [p];
-  const reach = layout.h / 2 - 34;
+  const reach = layout.h / 2 - 42;
   for (let i = 0; i < 14; i++) {
     const hit = nextHit(p, d);
     const toScreen = d.x > 0 ? (screenX - p.x) / d.x : Infinity;
@@ -92,7 +92,8 @@ function el(tag, attrs, parent = svg) {
 let rayGroup, hitGroup, parts;
 
 function build() {
-  const { w, h, label } = layout;
+  const { w, h } = layout;
+  const label = (14 * w) / (svg.clientWidth || w); // names stay 14 px on any screen
   svg.replaceChildren();
   svg.setAttribute('viewBox', `0 ${-h / 2} ${w} ${h}`);
   svg.style.setProperty('--label', `${label}px`);
@@ -138,7 +139,7 @@ function build() {
   const wall = part('Screen', () => ({ x: screenX, y: 0 }), (x) => {
     screenX = between(x, last.x + last.half + 4, w - 30);
   });
-  const reach = h / 2 - 34;
+  const reach = h / 2 - 42;
   el('rect', { class: 'grab', x: -24, y: -reach, width: 48, height: 2 * reach }, wall.g);
   el('rect', { class: 'solid', x: 0, y: -reach, width: 7, height: 2 * reach }, wall.g);
   el('text', { y: reach + label + 6 }, wall.g).textContent = 'Screen';
@@ -205,4 +206,5 @@ document.getElementById('reset').addEventListener('click', () => {
   reset();
 });
 narrow.addEventListener('change', reset);
+window.addEventListener('resize', () => { build(); draw(); });
 reset();
