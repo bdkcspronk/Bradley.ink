@@ -347,8 +347,9 @@
     });
 
     new ResizeObserver(() => {
-      W = canvas.clientWidth;
-      H = canvas.clientHeight;
+      // The limits stop a canvas without its stylesheet from growing without end.
+      W = Math.min(4000, canvas.clientWidth);
+      H = Math.min(900, canvas.clientHeight);
       const ratio = Math.min(2, window.devicePixelRatio || 1);
       canvas.width = W * ratio;
       canvas.height = H * ratio;

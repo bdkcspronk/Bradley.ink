@@ -47,8 +47,9 @@
   });
 
   function draw() {
-    const W = tank.clientWidth;
-    const H = tank.clientHeight;
+    // The limits stop a canvas without its stylesheet from growing without end.
+    const W = Math.min(2000, tank.clientWidth);
+    const H = Math.min(900, tank.clientHeight);
     if (W < 200 || H < 200) return;
     const ratio = Math.min(2, window.devicePixelRatio || 1);
     if (tank.width !== Math.round(W * ratio) || tank.height !== Math.round(H * ratio)) {
