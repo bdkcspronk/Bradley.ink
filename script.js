@@ -1,3 +1,5 @@
+'use strict';
+
 // A small 2D raytracer. Units are tenths of a millimetre; y = 0 is the optical axis.
 const svg = document.getElementById('bench');
 const readout = document.getElementById('readout');

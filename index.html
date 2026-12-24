@@ -70,40 +70,27 @@
 
       <section id="detector" class="detector">
         <div class="row">
-          <h2>Inside a dark matter detector</h2>
-          <p>XENONnT watches several tonnes of liquid xenon for particles of dark matter. During my master’s project there I also made a viewer on the side, to make single events as visual and intuitive as I could. This is a small version of it. <strong>Every event here is made up. None of it is XENONnT data.</strong></p>
-        </div>
-        <div class="controls">
-          <fieldset>
-            <legend>Type of event</legend>
-            <label><input type="radio" name="event-type" value="single" checked /><span>One hit</span></label>
-            <label><input type="radio" name="event-type" value="double" /><span>Two hits</span></label>
-            <label><input type="radio" name="event-type" value="s2only" /><span>Missing S1</span></label>
-          </fieldset>
-          <fieldset>
-            <legend>Time shown</legend>
-            <label><input type="radio" name="event-span" value="5" checked /><span>First 5 ms</span></label>
-            <label><input type="radio" name="event-span" value="100" /><span>100 ms</span></label>
-          </fieldset>
-          <button type="button" id="event-play">Play</button>
-          <button type="button" id="event-new">Another event</button>
-        </div>
-        <div class="views" id="event-views">
-          <canvas id="tpc" tabindex="0" role="img" aria-label="3D view of the event: position across the detector, with time running upward. Arrow keys turn it."></canvas>
+          <h2>Waiting for something invisible</h2>
           <div>
-            <canvas id="peaks" role="img" aria-label="Size of each signal against time"></canvas>
-            <fieldset class="key">
-              <legend>Signals shown</legend>
-              <label><input type="checkbox" name="peak-kind" value="S1" checked /><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 2l6 12H3z" fill="#fff" stroke="#17130a" stroke-width="1.5"/></svg><span>First flash (S1)</span></label>
-              <label><input type="checkbox" name="peak-kind" value="S2" checked /><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="8" fill="#17130a"/></svg><span>Main electron signal (S2)</span></label>
-              <label><input type="checkbox" name="peak-kind" value="photo" checked /><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="4" fill="#fff" stroke="#17130a" stroke-width="1.5"/></svg><span>Photoionisation</span></label>
-              <label><input type="checkbox" name="peak-kind" value="late" checked /><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="4" fill="#17130a"/></svg><span>Delayed electrons</span></label>
-            </fieldset>
-            <p id="event-story"></p>
-            <p id="event-peak" aria-live="polite"></p>
+            <p>Most of the matter in the universe can’t be seen. We call it dark matter, and nobody knows what it is made of. XENONnT tries to find out with a big tank of liquid xenon under a mountain in Italy. If a bit of dark matter ever bumps into the xenon, the tank should notice.</p>
           </div>
         </div>
-        <p class="note">Time runs upward and the circles are light sensors. A hit gives a flash of light (S1), then its electrons drift up and make a bigger one (S2). Stray electrons keep arriving long after. Drag to turn the detector.</p>
+        <div class="views">
+          <canvas id="tank" tabindex="0" role="img" aria-label="A see-through tank of liquid xenon. Press Enter to send in a particle, or use the arrow keys to turn the tank."></canvas>
+          <div>
+            <p class="ask">Tap anywhere in the tank to make a particle hit there.</p>
+            <ol id="tank-steps">
+              <li><strong>Bump.</strong> A particle hits a xenon atom.</li>
+              <li><strong>First flash.</strong> The bump gives off a tiny flash of light and knocks some electrons loose.</li>
+              <li><strong>The wait.</strong> An electric field pulls the electrons up to the surface.</li>
+              <li><strong>Second flash.</strong> They light up at the top. The sensors that glow brightest are right above the hit.</li>
+            </ol>
+            <p>It works like lightning and thunder: the longer the wait between the two, the further away it was.</p>
+            <p id="tank-result" aria-live="polite"></p>
+            <button type="button" id="tank-send">Send another particle</button>
+          </div>
+        </div>
+        <p class="note">During my master’s project at XENONnT I made a viewer on the side, to make what happens in the tank as visual and intuitive as I could. This is a simple cartoon of the idea, slowed down almost 2,000 times, with no real data in it. Drag to turn the tank.</p>
       </section>
 
       <section id="orbits" class="orbits">

@@ -1,3 +1,5 @@
+'use strict';
+
 // Browser demo of github.com/bdkcspronk/anycentric-solarsystem-background-live.
 // The original reads JPL's DE440 ephemeris. This uses JPL's approximate Keplerian
 // elements (1800-2050), a short lunar series, and the project's own Ceres and Pluto orbits.
@@ -170,6 +172,7 @@
     }
 
     function draw() {
+      if (W < 200 || H < 200) return;
       if (stale) compute();
       const cy = Math.cos(yaw * RAD), sy = Math.sin(yaw * RAD);
       const cp = Math.cos(pitch * RAD), sp = Math.sin(pitch * RAD);
