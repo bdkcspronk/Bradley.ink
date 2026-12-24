@@ -10,16 +10,30 @@ const colours = ['red', 'blue']; // 656 nm and 486 nm
 const crown = [1.51432, 1.52238];
 const flint = [1.61503, 1.63208];
 
-// Surfaces are [position from the middle of the lens, radius]. The radii come from minimising
-// the red and blue spot on the screen. Both sets are the best of their kind for this bench.
+// A surface is [position from the middle of the lens, curvature, conic constant, a4, a6, a8].
+// The numbers come from minimising the red and blue spot on the screen for each type of lens.
 const designs = {
   achromat: [
-    { surfaces: [[-46.55, -6743.06], [-37.55, 238.53], [46.55, -150.11]], glass: [flint, crown] },
-    { surfaces: [[-60.92, 214.47], [51.92, -120.96], [60.92, -576.93]], glass: [crown, flint] },
+    { glass: [flint, crown], surfaces: [
+      [-50.2824, -0.00266784],
+      [-41.2824, 0.003107889],
+      [50.2824, -0.00860115, -0.8622246, -1.786055, -5.496953, -2.369262],
+    ] },
+    { glass: [crown, flint], surfaces: [
+      [-52.54018, 0.006302565, -0.8184812, 6.426392, -1.196963, -0.5304352],
+      [43.54018, -0.006169066],
+      [52.54018, 0.001089694],
+    ] },
   ],
   single: [
-    { surfaces: [[-22.68, 328.59], [22.68, -328.59]], glass: [crown] },
-    { surfaces: [[-18.47, 413.23], [18.47, -413.23]], glass: [crown] },
+    { glass: [crown], surfaces: [
+      [-25.01738, 0.0022],
+      [25.01738, -0.006187883, -1.711213, 0.4808671, 5.463087],
+    ] },
+    { glass: [crown], surfaces: [
+      [-16.66485, 0.001418508, 4.233771, 11.03469, -3.033967],
+      [16.66485, -0.0016],
+    ] },
   ],
 };
 const APERTURE = 112; // half the height of a lens
@@ -45,7 +59,16 @@ function reset() {
   draw();
 }
 
-const bulge = (R, y) => R - Math.sign(R) * Math.sqrt(R * R - y * y);
+// How far a surface bends away from flat at height y, and its slope there.
+function bulge([, c, conic = 0, a4 = 0, a6 = 0, a8 = 0], y) {
+  const u = Math.max(-APERTURE, Math.min(APERTURE, y));
+  const q = Math.sqrt(1 - (1 + conic) * c * c * u * u);
+  const w = (u / APERTURE) ** 2;
+  return {
+    depth: (c * u * u) / (1 + q) + w * w * (a4 + w * (a6 + w * a8)),
+    slope: (c * u) / q + (w * u * (4 * a4 + w * (6 * a6 + w * 8 * a8))) / APERTURE ** 2,
+  };
+}
 
 // Follow one ray through every surface in turn, bending it with Snell's law.
 function trace(angle, colour) {
@@ -57,14 +80,15 @@ function trace(angle, colour) {
     const index = [1, ...glass.map((g) => g[colour]), 1];
     for (let i = 0; i < surfaces.length; i++) {
       if (path.done) return;
-      const [offset, R] = surfaces[i];
-      const cx = lens.x + offset + R;
-      const ox = x - cx;
-      const b = ox * dx + y * dy;
-      const disc = b * b - (ox * ox + y * y - R * R);
-      const t = -b - Math.sign(R) * Math.sqrt(Math.max(disc, 0));
+      const surface = surfaces[i];
+      const vertex = lens.x + surface[0];
+      let t = (vertex - x) / dx;
+      for (let n = 0; n < 8; n++) {
+        const { depth, slope } = bulge(surface, y + t * dy);
+        t -= (x + t * dx - vertex - depth) / (dx - slope * dy);
+      }
       const hy = y + t * dy;
-      if (disc < 0 || Math.abs(hy) > APERTURE) {
+      if (Math.abs(hy) > APERTURE) {
         if (i === 0) return; // misses this lens and carries on past it
         path.push([x + (Math.sign(dy) * APERTURE - y) / dy * dx, Math.sign(dy) * APERTURE]);
         path.done = true; // absorbed by the ground edge
@@ -73,9 +97,9 @@ function trace(angle, colour) {
       x += t * dx;
       y = hy;
       path.push([x, y]);
-      let nx = (x - cx) / R, ny = y / R;
-      let cos = dx * nx + dy * ny;
-      if (cos < 0) { nx = -nx; ny = -ny; cos = -cos; }
+      const { slope } = bulge(surface, y);
+      const nx = 1 / Math.hypot(1, slope), ny = -slope * nx;
+      const cos = dx * nx + dy * ny;
       const r = index[i] / index[i + 1];
       const k2 = 1 - r * r * (1 - cos * cos);
       if (k2 < 0) { path.done = true; return; } // totally reflected
@@ -130,11 +154,12 @@ function build() {
 
   lenses.forEach((lens, k) => {
     const { surfaces } = designs[design][k];
-    const edge = ([offset, R]) => (offset + bulge(R, APERTURE)).toFixed(2);
-    const arc = ([, R], to) => `A${Math.abs(R)} ${Math.abs(R)} 0 0 ${(R > 0) === (to < 0) ? 1 : 0} `;
+    const outline = (surface) => Array.from({ length: 41 }, (_, i) => {
+      const y = APERTURE * (i / 20 - 1);
+      return `${(surface[0] + bulge(surface, y).depth).toFixed(2)} ${y.toFixed(1)}`;
+    });
     lens.shapes = surfaces.slice(1).map((back, i) => {
-      const front = surfaces[i];
-      const d = `M${edge(front)} ${APERTURE}${arc(front, -1)}${edge(front)} ${-APERTURE}H${edge(back)}${arc(back, 1)}${edge(back)} ${APERTURE}Z`;
+      const d = `M${[...outline(surfaces[i]), ...outline(back).reverse()].join('L')}Z`;
       return el('path', { class: designs[design][k].glass[i] === flint ? 'lens flint' : 'lens', d }, glassGroup);
     });
     // The glass sits under the rays; a clear copy on top takes the pointer.
@@ -201,7 +226,7 @@ function draw() {
   }
   const low = Math.min(...landed), high = Math.max(...landed);
   readout.textContent = landed.length
-    ? `${landed.length} of ${2 * RAYS} rays land within ${((high - low) / 10).toFixed(1)} mm`
+    ? `${landed.length} of ${2 * RAYS} rays land within ${((high - low) / 10).toFixed(2)} mm`
     : 'No rays reach the screen';
 }
 
