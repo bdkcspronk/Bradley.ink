@@ -1,45 +1,208 @@
-const yearEl = document.getElementById('year');
-if (yearEl) yearEl.textContent = new Date().getFullYear();
+// A small 2D raytracer. Units are tenths of a millimetre; y = 0 is the optical axis.
+const svg = document.getElementById('bench');
+const readout = document.getElementById('readout');
+const narrow = window.matchMedia('(max-width: 700px)');
 
-const contactForm = document.getElementById('contact-form');
-const formMessage = document.getElementById('form-message');
+const layouts = {
+  wide: { w: 1280, h: 350, fan: 0.4, rays: 25, lamp: [110, 0], lenses: [[395, 300, 122], [760, 400, 122]], screen: 1160, label: 15 },
+  narrow: { w: 620, h: 330, fan: 0.36, rays: 17, lamp: [60, 0], lenses: [[240, 122, 74]], screen: 545, label: 24 },
+};
 
-if (contactForm && formMessage) {
-  const params = new URLSearchParams(window.location.search);
-  if (params.get('contact') === 'success') {
-    formMessage.textContent = 'Thanks! Your message has been received.';
-    formMessage.dataset.state = 'success';
-    contactForm.reset();
-    window.history.replaceState({}, document.title, `${window.location.pathname}#contact`);
-  }
+let layout, lamp, lenses, screenX;
+let n = 1.5168;
+
+function reset() {
+  layout = layouts[narrow.matches ? 'narrow' : 'wide'];
+  lamp = { x: layout.lamp[0], y: layout.lamp[1] };
+  lenses = layout.lenses.map(([x, R, h]) => {
+    const sag = R - Math.sqrt(R * R - h * h);
+    return { x, R, h, half: sag + 4 }; // half = half the thickness on the axis
+  });
+  screenX = layout.screen;
+  build();
+  draw();
 }
 
-const lightbox = document.getElementById('lightbox');
-const lightboxImage = document.getElementById('lightbox-image');
-const lightboxCaption = document.getElementById('lightbox-caption');
-const lightboxClose = document.getElementById('lightbox-close');
-const lightboxTriggers = document.querySelectorAll('.lightbox-trigger');
-
-if (lightbox && lightboxImage && lightboxCaption && lightboxTriggers.length > 0) {
-  lightboxTriggers.forEach((trigger) => {
-    trigger.addEventListener('click', () => {
-      const image = trigger.dataset.image;
-      const title = trigger.dataset.title;
-      lightboxImage.src = image;
-      lightboxCaption.textContent = title;
-      lightbox.showModal();
-    });
-  });
-}
-
-if (lightbox && lightboxClose) {
-  lightboxClose.addEventListener('click', () => {
-    lightbox.close();
-  });
-
-  lightbox.addEventListener('click', (event) => {
-    if (event.target === lightbox) {
-      lightbox.close();
+// Nearest crossing of the ray p + t*d with any lens surface.
+function nextHit(p, d) {
+  let best = null;
+  const keep = (t, hit) => { if (t > 1e-6 && (!best || t < best.t)) best = { t, ...hit }; };
+  for (const L of lenses) {
+    for (const side of [-1, 1]) {
+      const cx = L.x + side * (L.half - L.R);
+      const ox = p.x - cx;
+      const b = ox * d.x + p.y * d.y;
+      const disc = b * b - (ox * ox + p.y * p.y - L.R * L.R);
+      if (disc < 0) continue;
+      for (const t of [-b - Math.sqrt(disc), -b + Math.sqrt(disc)]) {
+        const x = p.x + t * d.x;
+        const y = p.y + t * d.y;
+        if (Math.abs(y) <= L.h && (x - L.x) * side > 0) keep(t, { nx: (x - cx) / L.R, ny: y / L.R });
+      }
     }
+    // The ground rim of the lens absorbs light.
+    for (const y of [-L.h, L.h]) {
+      const t = (y - p.y) / d.y;
+      if (Math.abs(p.x + t * d.x - L.x) < 4) keep(t, { stop: true });
+    }
+  }
+  return best;
+}
+
+// Snell's law in vector form, with total internal reflection.
+function bend(d, { nx, ny }) {
+  let cos = -(d.x * nx + d.y * ny);
+  const entering = cos > 0;
+  if (!entering) { nx = -nx; ny = -ny; cos = -cos; }
+  const r = entering ? 1 / n : n;
+  const k = 1 - r * r * (1 - cos * cos);
+  const m = k < 0 ? 2 * cos : r * cos - Math.sqrt(k);
+  const s = k < 0 ? 1 : r;
+  return { x: s * d.x + m * nx, y: s * d.y + m * ny };
+}
+
+function trace(angle) {
+  let p = { ...lamp };
+  let d = { x: Math.cos(angle), y: Math.sin(angle) };
+  const path = [p];
+  const reach = layout.h / 2 - 34;
+  for (let i = 0; i < 14; i++) {
+    const hit = nextHit(p, d);
+    const toScreen = d.x > 0 ? (screenX - p.x) / d.x : Infinity;
+    if (toScreen > 0 && toScreen < (hit ? hit.t : Infinity)) {
+      const y = p.y + toScreen * d.y;
+      if (Math.abs(y) <= reach) return { path: [...path, { x: screenX, y }], y };
+    }
+    const t = hit ? hit.t : 3000;
+    p = { x: p.x + t * d.x, y: p.y + t * d.y };
+    path.push(p);
+    if (!hit || hit.stop) break;
+    d = bend(d, hit);
+  }
+  return { path };
+}
+
+function el(tag, attrs, parent = svg) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const key in attrs) node.setAttribute(key, attrs[key]);
+  parent.append(node);
+  return node;
+}
+
+let rayGroup, hitGroup, parts;
+
+function build() {
+  const { w, h, label } = layout;
+  svg.replaceChildren();
+  svg.setAttribute('viewBox', `0 ${-h / 2} ${w} ${h}`);
+  svg.style.setProperty('--label', `${label}px`);
+  el('line', { class: 'axis', x1: 0, x2: w, y1: 0, y2: 0 });
+  const glassGroup = el('g', {});
+  rayGroup = el('g', { 'aria-hidden': 'true' });
+  hitGroup = el('g', { 'aria-hidden': 'true' });
+
+  const part = (name, get, set, extra = '') => {
+    const g = el('g', { role: 'slider', tabindex: 0, 'aria-label': `${name} position`, 'aria-valuemin': 0, 'aria-valuemax': w / 10, class: extra });
+    drag(g, get, set);
+    return { g, get };
+  };
+  const between = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  const first = lenses[0];
+  const last = lenses[lenses.length - 1];
+  parts = [];
+
+  const source = part('Lamp', () => lamp, (x, y) => {
+    lamp.x = between(x, 24, first.x - first.half - 24);
+    lamp.y = between(y, -h / 2 + 50, h / 2 - 50);
+  }, 'lamp');
+  el('circle', { class: 'grab', r: 34 }, source.g);
+  el('circle', { class: 'solid', r: 9 }, source.g);
+  el('text', { y: label + 18 }, source.g).textContent = 'Lamp';
+  parts.push(source);
+
+  lenses.forEach((L, i) => {
+    const e = 4;
+    const d = `M${-e} ${-L.h}A${L.R} ${L.R} 0 0 0 ${-e} ${L.h}H${e}A${L.R} ${L.R} 0 0 0 ${e} ${-L.h}Z`;
+    // The glass sits under the rays; a clear copy on top takes the pointer.
+    L.shape = el('path', { class: 'lens', d }, glassGroup);
+    const p = part(lenses.length > 1 ? `Lens ${i + 1}` : 'Lens', () => ({ x: L.x, y: 0 }), (x) => {
+      const before = i ? lenses[i - 1].x + lenses[i - 1].half : lamp.x + 20;
+      const after = i < lenses.length - 1 ? lenses[i + 1].x - lenses[i + 1].half : screenX;
+      L.x = between(x, before + L.half + 4, after - L.half - 4);
+    });
+    el('rect', { class: 'grab', x: -L.half - 8, y: -L.h - 4, width: 2 * L.half + 16, height: 2 * L.h + 8 }, p.g);
+    el('text', { y: L.h + label + 8 }, p.g).textContent = 'Lens';
+    parts.push(p);
+  });
+
+  const wall = part('Screen', () => ({ x: screenX, y: 0 }), (x) => {
+    screenX = between(x, last.x + last.half + 4, w - 30);
+  });
+  const reach = h / 2 - 34;
+  el('rect', { class: 'grab', x: -24, y: -reach, width: 48, height: 2 * reach }, wall.g);
+  el('rect', { class: 'solid', x: 0, y: -reach, width: 7, height: 2 * reach }, wall.g);
+  el('text', { y: reach + label + 6 }, wall.g).textContent = 'Screen';
+  parts.push(wall);
+}
+
+function drag(g, get, set) {
+  let grip = null;
+  const at = (e) => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  g.addEventListener('pointerdown', (e) => {
+    const p = at(e);
+    grip = { x: get().x - p.x, y: get().y - p.y };
+    g.setPointerCapture(e.pointerId);
+  });
+  g.addEventListener('pointermove', (e) => {
+    if (!grip) return;
+    const p = at(e);
+    set(p.x + grip.x, p.y + grip.y);
+    draw();
+  });
+  for (const type of ['pointerup', 'pointercancel']) g.addEventListener(type, () => { grip = null; });
+  g.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key];
+    if (!step) return;
+    e.preventDefault();
+    set(get().x + step[0], get().y + step[1]);
+    draw();
   });
 }
+
+function draw() {
+  rayGroup.replaceChildren();
+  hitGroup.replaceChildren();
+  const landed = [];
+  for (let i = 0; i < layout.rays; i++) {
+    const { path, y } = trace(layout.fan * ((2 * i) / (layout.rays - 1) - 1));
+    el('polyline', { class: 'ray', points: path.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ') }, rayGroup);
+    if (y !== undefined) {
+      landed.push(y);
+      el('circle', { class: 'hit', cx: screenX, cy: y, r: 3.5 }, hitGroup);
+    }
+  }
+  for (const L of lenses) L.shape.setAttribute('transform', `translate(${L.x} 0)`);
+  for (const { g, get } of parts) {
+    const { x, y } = get();
+    g.setAttribute('transform', `translate(${x} ${y})`);
+    g.setAttribute('aria-valuenow', (x / 10).toFixed(1));
+    g.setAttribute('aria-valuetext', `${(x / 10).toFixed(1)} mm along the bench`);
+  }
+  const spread = (Math.max(...landed) - Math.min(...landed)) / 10;
+  readout.textContent = landed.length
+    ? `${landed.length} of ${layout.rays} rays land, spread over ${spread.toFixed(1)} mm`
+    : 'No rays reach the screen';
+}
+
+for (const input of document.querySelectorAll('input[name="glass"]')) {
+  if (input.checked) n = Number(input.value);
+  input.addEventListener('change', () => { n = Number(input.value); draw(); });
+}
+document.getElementById('reset').addEventListener('click', () => {
+  const crown = document.querySelector('input[name="glass"][value="1.5168"]');
+  crown.checked = true;
+  n = 1.5168;
+  reset();
+});
+narrow.addEventListener('change', reset);
+reset();
