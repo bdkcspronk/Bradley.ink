@@ -66,17 +66,17 @@ h1 {
   gap: 8px 28px;
   margin: 0 var(--gutter);
   padding: 10px 0;
-  border-top: 2px solid var(--ink);
+  border-top: 2px solid currentColor;
 }
 fieldset { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; padding: 0; border: 0; }
 legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 fieldset label { cursor: pointer; }
 fieldset input { position: absolute; opacity: 0; }
 fieldset span { display: block; padding: 8px 0; border-bottom: 3px solid transparent; }
-fieldset label:hover span { border-color: rgb(23 19 10 / 0.3); }
-fieldset input:checked + span { border-color: var(--ink); font-weight: 700; }
-fieldset input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
-#readout { margin-left: auto; font-variant-numeric: tabular-nums; }
+fieldset label:hover span { border-color: color-mix(in srgb, currentColor 35%, transparent); }
+fieldset input:checked + span { border-color: currentColor; font-weight: 700; }
+fieldset input:focus-visible + span { outline: 3px solid currentColor; outline-offset: 2px; }
+.readout { margin-left: auto; font-variant-numeric: tabular-nums; }
 button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
 .note { padding: 0 var(--gutter) clamp(24px, 3vw, 40px); max-width: calc(62ch + 2 * var(--gutter)); font-size: 16px; }
 
@@ -94,7 +94,16 @@ article p { margin-top: 8px; }
 dl { margin-top: 56px; border-top: 2px solid var(--ink); }
 dl div { display: grid; grid-template-columns: 5em minmax(0, 1fr); padding: 12px 0; border-bottom: 1px solid var(--ink); }
 dt { font-weight: 700; }
-#study { padding-top: 0; }
+
+.orbits { background: var(--ink); color: #fff; }
+.orbits .row { padding-bottom: 0; }
+.orbits .row p { max-width: 62ch; }
+.orbits :focus-visible { outline-color: var(--sodium); }
+#sky { display: block; width: 100%; height: clamp(400px, 62vw, 780px); cursor: grab; touch-action: pan-y; }
+#sky-date { white-space: nowrap; }
+#sky:active { cursor: grabbing; }
+#sky:focus-visible { outline-offset: -4px; }
+button:disabled { opacity: 0.45; cursor: default; text-decoration: none; }
 
 footer { background: var(--ink); color: var(--sodium); }
 footer p a { overflow-wrap: anywhere; }
@@ -104,6 +113,8 @@ footer :focus-visible { outline-color: var(--sodium); }
 @media (max-width: 700px) {
   body { font-size: 17px; }
   .row { grid-template-columns: minmax(0, 1fr); }
-  #readout { margin-left: 0; flex: 1; }
+  .readout { margin-left: 0; flex: 1; }
+  .orbits .controls { column-gap: 20px; }
+  .orbits fieldset { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }

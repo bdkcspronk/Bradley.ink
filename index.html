@@ -38,7 +38,7 @@
               <label><input type="radio" name="glass" value="1.728" /><span>Flint glass</span></label>
               <label><input type="radio" name="glass" value="2.417" /><span>Diamond</span></label>
             </fieldset>
-            <p id="readout"></p>
+            <p class="readout" id="readout"></p>
             <button type="button" id="reset">Reset</button>
           </div>
           <p class="note">Drag the lamp, the lenses or the screen. Every ray is traced with Snell’s law at 589&nbsp;nm, the yellow of a sodium lamp, which is also where the page gets its colour.</p>
@@ -68,6 +68,21 @@
         </div>
       </section>
 
+      <section id="orbits" class="orbits">
+        <div class="row">
+          <h2>Any body at the centre</h2>
+          <p>Pick a planet, hold it still, and watch what everything else appears to do around it. This is a demo of my <a href="https://github.com/bdkcspronk/anycentric-solarsystem-background-live">live wallpaper for Windows</a>, which draws the solar system as it is right now from JPL’s planetary ephemeris.</p>
+        </div>
+        <canvas id="sky" tabindex="0" role="img" aria-label="The solar system seen with Earth held still"></canvas>
+        <div class="controls">
+          <fieldset id="centres"><legend>Body at the centre</legend></fieldset>
+          <p class="readout" id="sky-date"></p>
+          <button type="button" id="sky-run">Run time</button>
+          <button type="button" id="sky-now" disabled>Today</button>
+        </div>
+        <p class="note">Drag to turn the view, or click a body to centre it. Colour shows the direction of motion and how fast it is. Distances are compressed so the Moon and Neptune fit in one picture. The demo uses simplified orbits.</p>
+      </section>
+
       <section id="study" class="row">
         <h2>Study</h2>
         <div>
@@ -89,5 +104,6 @@
     </footer>
 
     <script src="script.js"></script>
+    <script src="solar.js"></script>
   </body>
 </html>
