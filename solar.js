@@ -154,7 +154,7 @@
 
     // Opaque mix of a trail colour with the page's ink, so overlapping segments don't show.
     function fade(h, s, l, amount) {
-      const ink = [23, 19, 10];
+      const ink = [10, 26, 19];
       const a = s * Math.min(l, 1 - l);
       return `rgb(${[0, 8, 4].map((n, i) => {
         const k = (n + h / 30) % 12;
@@ -258,7 +258,7 @@
           && !taken.some((b) => x < b[2] && x + w > b[0] && y - 9 < b[3] && y + 9 > b[1]))
           || [Math.min(spots[0][0], W / 2 - w - 4), d.y - 16];
         taken.push([spot[0], spot[1] - 9, spot[0] + w, spot[1] + 9]);
-        ctx.strokeStyle = '#17130a';
+        ctx.strokeStyle = '#0a1a13';
         ctx.lineWidth = 5;
         ctx.lineJoin = 'round';
         ctx.strokeText(d.name, ...spot);

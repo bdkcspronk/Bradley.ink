@@ -11,7 +11,7 @@ const layouts = {
 };
 
 let layout, lamp, lenses, screenX;
-let n = 1.5168;
+let n = 1.5187;
 
 function reset() {
   layout = layouts[narrow.matches ? 'narrow' : 'wide'];
@@ -202,9 +202,9 @@ for (const input of document.querySelectorAll('input[name="glass"]')) {
   input.addEventListener('change', () => { n = Number(input.value); draw(); });
 }
 document.getElementById('reset').addEventListener('click', () => {
-  const crown = document.querySelector('input[name="glass"][value="1.5168"]');
+  const crown = document.querySelector('input[name="glass"][value="1.5187"]');
   crown.checked = true;
-  n = 1.5168;
+  n = 1.5187;
   reset();
 });
 narrow.addEventListener('change', reset);

@@ -7,7 +7,7 @@
   const DEPTH = 148.6; // cm
   const FULL_DRIFT = 2.2; // thousandths of a second
   const SLOW = 4 / FULL_DRIFT; // seconds of animation per thousandth of a second
-  const INK = '#17130a';
+  const INK = '#0a1a13';
 
   const tank = document.getElementById('tank');
   const steps = [...document.querySelectorAll('#tank-steps li')];
@@ -77,7 +77,7 @@
     const surface = surfaceAt();
 
     // Liquid
-    c.fillStyle = '#ffe9a8';
+    c.fillStyle = '#c9f2db';
     c.beginPath();
     c.ellipse(ox, bottom, rx, ry, 0, 0, Math.PI);
     c.ellipse(ox, top, rx, ry, 0, Math.PI, 0);
@@ -180,7 +180,7 @@
     const label = '1.5 m';
     c.textAlign = 'right';
     c.lineWidth = 6;
-    c.strokeStyle = '#ffc21a';
+    c.strokeStyle = '#2fbf7a';
     c.lineJoin = 'round';
     c.strokeText(label, left - 8, (top + bottom) / 2);
     c.fillStyle = INK;
