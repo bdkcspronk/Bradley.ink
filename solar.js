@@ -2,7 +2,7 @@
 
 // Browser demo of github.com/bdkcspronk/anycentric-solarsystem-background-live.
 // The original reads JPL's DE440 ephemeris. This uses JPL's approximate Keplerian
-// elements (1800-2050), a short lunar series, and the project's own Ceres and Pluto orbits.
+// elements (1800-2050) and the project's own orbit for Ceres.
 {
   const RAD = Math.PI / 180;
   const DAY = 86400000;
@@ -23,16 +23,15 @@
   // a, e, inclination, node, argument of perihelion, mean anomaly, epoch.
   const dwarfs = {
     Ceres: [2.7675, 0.0785, 10.6, 80.3, 73.6, 291.4, Date.UTC(2022, 0, 21)],
-    Pluto: [39.482, 0.2488, 17.16, 110.299, 113.834, 14.53, J2000],
   };
 
-  // Marker radius (px) and how far back a trail runs when this body is the centre (years).
-  const bodies = {
-    Sun: [11, 2], Mercury: [3.5, 0.48], Venus: [4.5, 1.23], Earth: [4.5, 2], Moon: [3.5, 2], Mars: [4, 3.76],
-    Ceres: [3, 9.2], Jupiter: [7, 23.7], Saturn: [7, 58.9], Uranus: [6, 168], Neptune: [6, 165], Pluto: [3.5, 165],
+  // Marker radius (px).
+  const size = { Sun: 11, Mercury: 4, Venus: 5.5, Earth: 5.5, Mars: 4.5, Ceres: 3.5, Jupiter: 9, Saturn: 8, Uranus: 6.5, Neptune: 6.5 };
+  // The members of each group, with the years of trail to draw when that one is the centre.
+  const groups = {
+    inner: { Sun: 4.6, Mercury: 1.2, Venus: 2, Earth: 2, Mars: 3.76, Ceres: 4.6 },
+    outer: { Sun: 165, Jupiter: 23.7, Saturn: 58.9, Uranus: 84, Neptune: 165 },
   };
-  const far = ['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
-  const near = Object.keys(bodies).filter((name) => name !== 'Moon' && name !== 'Pluto');
 
   function orbit(a, e, incl, node, peri, M) {
     M = (M % 360) * RAD;
@@ -48,25 +47,10 @@
     return [u * co - v * ci * so, u * so + v * ci * co, v * si];
   }
 
-  function moonFromEarth(T) {
-    const s = (d, r) => Math.sin((d + r * T) * RAD);
-    const c = (d, r) => Math.cos((d + r * T) * RAD);
-    const lon = (218.32 - 1.397 * T + 481267.881 * T + 6.29 * s(135, 477198.87) - 1.27 * s(259.3, -413335.36)
-      + 0.66 * s(235.7, 890534.22) + 0.21 * s(269.9, 954397.74) - 0.19 * s(357.5, 35999.05) - 0.11 * s(186.5, 966404.03)) * RAD;
-    const lat = (5.13 * s(93.3, 483202.02) + 0.28 * s(228.2, 960400.89) - 0.28 * s(318.3, 6003.15) - 0.17 * s(217.6, -407332.21)) * RAD;
-    const parallax = 0.9508 + 0.0518 * c(135, 477198.87) + 0.0095 * c(259.3, -413335.36) + 0.0078 * c(235.7, 890534.22) + 0.0028 * c(269.9, 954397.74);
-    const r = 4.26352e-5 / Math.sin(parallax * RAD);
-    return [r * Math.cos(lat) * Math.cos(lon), r * Math.cos(lat) * Math.sin(lon), r * Math.sin(lat)];
-  }
-
   // Heliocentric ecliptic position in AU at a time in milliseconds.
   function position(name, ms) {
     if (name === 'Sun') return [0, 0, 0];
     const T = (ms - J2000) / DAY / 36525;
-    if (name === 'Moon') {
-      const earth = position('Earth', ms);
-      return moonFromEarth(T).map((v, i) => v + earth[i]);
-    }
     if (dwarfs[name]) {
       const [a, e, incl, node, peri, M, epoch] = dwarfs[name];
       return orbit(a, e, incl, node, peri, M + (0.01720209895 / RAD / a ** 1.5) * ((ms - epoch) / DAY));
@@ -87,10 +71,12 @@
     const runButton = document.getElementById('sky-run');
     const nowButton = document.getElementById('sky-now');
 
+    let group = 'inner';
     let centre = 'Earth';
     let offset = 0; // milliseconds away from the real present
     let yaw = 20;
-    let pitch = 128; // above 90 looks from the south side, as in the wallpapers
+    // Above 90 looks from the south side, as in the wallpapers. Tall phone screens get a rounder view.
+    let pitch = window.innerWidth < 700 ? 155 : 128;
     let trails = [];
     let running = false;
     let visible = false;
@@ -100,16 +86,28 @@
     let dots = [];
     let W = 0, H = 0;
 
-    for (const name of Object.keys(bodies)) {
-      const label = document.createElement('label');
-      const input = document.createElement('input');
-      const text = document.createElement('span');
-      Object.assign(input, { type: 'radio', name: 'centre', value: name, checked: name === centre });
-      input.addEventListener('change', () => choose(name));
-      text.textContent = name;
-      label.append(input, text);
-      list.append(label);
+    function buttons() {
+      list.querySelectorAll('label').forEach((label) => label.remove());
+      for (const name of Object.keys(groups[group])) {
+        const label = document.createElement('label');
+        const input = document.createElement('input');
+        const text = document.createElement('span');
+        Object.assign(input, { type: 'radio', name: 'centre', value: name, checked: name === centre });
+        input.addEventListener('change', () => choose(name));
+        text.textContent = name;
+        label.append(input, text);
+        list.append(label);
+      }
     }
+    for (const input of document.querySelectorAll('input[name="planets"]')) {
+      input.addEventListener('change', () => {
+        group = input.value;
+        centre = group === 'inner' ? 'Earth' : 'Neptune';
+        buttons();
+        choose(centre);
+      });
+    }
+    buttons();
 
     function choose(name) {
       centre = name;
@@ -118,20 +116,14 @@
       request();
     }
 
-    const shown = () => {
-      if (centre === 'Earth' || centre === 'Moon') return [...near, 'Moon'];
-      return far.includes(centre) ? ['Sun', ...far] : near;
-    };
-
     // Trail vectors relative to the centre body, oldest first.
     function compute() {
       const end = Date.now() + offset;
-      const years = bodies[centre][1];
+      const years = groups[group][centre];
       const steps = W < 700 ? 360 : 600;
-      trails = shown().map((name) => {
-        const lunar = (name === 'Moon' && centre === 'Earth') || (name === 'Earth' && centre === 'Moon');
-        const span = Math.min(lunar ? 27.32 * DAY : years * 365.25 * DAY, end - EARLIEST);
-        const count = name === centre ? 0 : lunar ? 90 : steps;
+      trails = Object.keys(groups[group]).map((name) => {
+        const span = Math.min(years * 365.25 * DAY, end - EARLIEST);
+        const count = name === centre ? 0 : steps;
         const points = [];
         for (let i = 0; i <= count; i++) {
           const t = count ? end - span * (1 - i / count) : end;
@@ -176,7 +168,6 @@
       if (stale) compute();
       const cy = Math.cos(yaw * RAD), sy = Math.sin(yaw * RAD);
       const cp = Math.cos(pitch * RAD), sp = Math.sin(pitch * RAD);
-      const squeeze = 0.3; // distances are drawn as r^0.3 so Neptune and the Moon both fit
       let fastest = 0;
       for (const { points, dt } of trails) {
         points.forEach((p, i) => {
@@ -184,19 +175,15 @@
         });
       }
       const project = ([x, y, z]) => {
-        const u = cy * x - sy * y;
-        const v = cp * (sy * x + cy * y) - sp * z;
-        const r = Math.hypot(u, v);
-        const k = r ? r ** (squeeze - 1) : 0;
-        return [u * k, v * k];
+        return [cy * x - sy * y, cp * (sy * x + cy * y) - sp * z];
       };
 
-      // Fit every trail in the frame, leaving room for names.
+      // Fit the trails in the frame, leaving room for names. The oldest, nearly faded part may run out.
       let wide = 1e-9;
       let tall = 1e-9;
       const flat = trails.map(({ points }) => points.map(project));
-      for (const [u, v] of flat.flat()) { wide = Math.max(wide, Math.abs(u)); tall = Math.max(tall, Math.abs(v)); }
-      const scale = Math.min((W / 2 - (W < 700 ? 36 : 90)) / wide, (H / 2 - 30) / tall);
+      for (const [u, v] of flat.flatMap((trail) => trail.slice(Math.floor(trail.length * 0.2)))) { wide = Math.max(wide, Math.abs(u)); tall = Math.max(tall, Math.abs(v)); }
+      const scale = Math.min((W / 2 - (W < 700 ? 24 : 90)) / wide, (H / 2 - 30) / tall);
 
       ctx.clearRect(0, 0, W, H);
       ctx.save();
@@ -207,7 +194,7 @@
       trails.forEach(({ name, points, dt }, n) => {
         const at = flat[n].map(([u, v]) => [u * scale, v * scale]);
         let colour = 'hsl(45 100% 96%)';
-        ctx.lineWidth = Math.sqrt(bodies[name][0]) * 0.85;
+        ctx.lineWidth = Math.sqrt(size[name]) * 0.85;
         for (let i = 2; i < at.length; i += 2) {
           const [a, b, c] = [at[i - 2], at[i - 1], at[i]];
           const speed = Math.hypot(points[i][0] - points[i - 2][0], points[i][1] - points[i - 2][1]) / (2 * dt) / fastest;
@@ -222,7 +209,7 @@
           ctx.stroke();
         }
         const end = at[at.length - 1];
-        dots.push({ name, x: end[0], y: -end[1], r: bodies[name][0], colour: name === 'Sun' ? '#ffc21a' : colour });
+        dots.push({ name, x: end[0], y: -end[1], r: size[name], colour: name === 'Sun' ? '#ffc21a' : colour });
       });
 
       for (const d of dots) marker(d);
@@ -243,10 +230,6 @@
           const q = i % 2 ? r * 0.45 : r;
           ctx.lineTo(x + q * Math.sin((i * Math.PI) / 5), y - q * Math.cos((i * Math.PI) / 5));
         }
-      } else if (name === 'Moon') {
-        ctx.moveTo(x, y - r * 1.2);
-        ctx.lineTo(x + r * 1.1, y + r * 0.8);
-        ctx.lineTo(x - r * 1.1, y + r * 0.8);
       } else if (dwarfs[name]) {
         ctx.rect(x - r, y - r, 2 * r, 2 * r);
       } else {
@@ -291,7 +274,7 @@
         queued = false;
         if (running) {
           // One full trail length passes in about 40 seconds.
-          offset += (Math.min(50, now - last) / 40000) * bodies[centre][1] * 365.25 * DAY;
+          offset += (Math.min(50, now - last) / 40000) * groups[group][centre] * 365.25 * DAY;
           if (Date.now() + offset > Date.UTC(2050, 0, 1)) { offset = Date.UTC(2050, 0, 1) - Date.now(); setRunning(false); }
           stale = true;
         }

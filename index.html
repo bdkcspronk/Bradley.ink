@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=ac9a39c55f" />
+    <link rel="stylesheet" href="styles.css?v=b82b13cdb2" />
   </head>
   <body>
     <header class="top">
@@ -100,12 +100,18 @@
         </div>
         <canvas id="sky" tabindex="0" role="img" aria-label="The solar system seen with Earth held still"></canvas>
         <div class="controls">
+          <fieldset class="wide">
+            <legend>Which planets</legend>
+            <label><input type="radio" name="planets" value="inner" checked /><span>Inner planets and Ceres</span></label>
+            <label><input type="radio" name="planets" value="outer" /><span>Outer planets</span></label>
+          </fieldset>
+          <p class="hold">Hold still:</p>
           <fieldset id="centres"><legend>Body at the centre</legend></fieldset>
           <p class="readout" id="sky-date"></p>
           <button type="button" id="sky-run">Run time</button>
           <button type="button" id="sky-now" disabled>Today</button>
         </div>
-        <p class="note">Drag to turn the view, or click a body to centre it. Colour shows the direction of motion and how fast it is. Distances are compressed so the Moon and Neptune fit in one picture. The demo uses simplified orbits.</p>
+        <p class="note">Drag to turn the view, or tap a body to hold it still. Colour shows the direction of motion and how fast it is. Distances are to scale, the size of the dots is not. The demo uses simplified orbits.</p>
       </section>
 
       <section id="study" class="row">
@@ -130,6 +136,6 @@
 
     <script src="script.js?v=cd799c7f73"></script>
     <script src="detector.js?v=4d51e0f0c0"></script>
-    <script src="solar.js?v=3f00cd7b1b"></script>
+    <script src="solar.js?v=ff6aadf5cf"></script>
   </body>
 </html>
