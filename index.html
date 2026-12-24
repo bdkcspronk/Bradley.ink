@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=82e93c1618" />
+    <link rel="stylesheet" href="styles.css?v=cf58305f1b" />
   </head>
   <body>
     <header class="top">
@@ -32,16 +32,14 @@
           <svg id="bench" role="group" aria-label="Interactive optical bench: a lamp sends rays through glass lenses onto a screen"></svg>
           <div class="controls">
             <fieldset>
-              <legend>Lens material</legend>
-              <label><input type="radio" name="glass" value="1.3345" /><span>Water</span></label>
-              <label><input type="radio" name="glass" value="1.5187" checked /><span>Crown glass</span></label>
-              <label><input type="radio" name="glass" value="1.7343" /><span>Flint glass</span></label>
-              <label><input type="radio" name="glass" value="2.4237" /><span>Diamond</span></label>
+              <legend>Type of lens</legend>
+              <label><input type="radio" name="lens" value="achromat" checked /><span>Achromat</span></label>
+              <label><input type="radio" name="lens" value="single" /><span>Single lens</span></label>
             </fieldset>
             <p class="readout" id="readout"></p>
             <button type="button" id="reset">Reset</button>
           </div>
-          <p class="note">Drag the lamp, the lenses or the screen. Every ray is traced with Snell’s law at 546&nbsp;nm, the green light of a mercury lamp, to match the page.</p>
+          <p class="note">An achromat is two kinds of glass glued together, so red and blue light meet in one sharp spot. A single lens smears them out. Drag the lamp, the lenses or the screen; every ray is traced with Snell’s law.</p>
         </div>
       </section>
 
@@ -134,7 +132,7 @@
       <p>Have something that needs simulating, modelling or drawing? Write to <a href="mailto:bdkcspronk@gmail.com">bdkcspronk@gmail.com</a>, or find me on <a href="https://github.com/bdkcspronk">GitHub</a>.</p>
     </footer>
 
-    <script src="script.js?v=343d3ace32"></script>
+    <script src="script.js?v=ea162b0672"></script>
     <script src="detector.js?v=c0ec61515a"></script>
     <script src="solar.js?v=b15d713269"></script>
   </body>
