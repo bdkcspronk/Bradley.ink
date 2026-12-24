@@ -27,10 +27,10 @@ const FAN = 0.345; // steepest ray from the lamp, in radians
 const RAYS = 13; // per colour
 const REACH = 141; // half the height of the screen
 
-// The part of the bench in view, and where the close-up sits.
+// The part of the bench in view.
 const frames = {
-  wide: { left: 0, right: 1280, top: -183, bottom: 183, lens: { x: 1010, y: -117, r: 58, zoom: 4 } },
-  narrow: { left: 36, right: 1250, top: -500, bottom: 215, lens: { x: 1040, y: -335, r: 150, zoom: 10 } },
+  wide: { left: 0, right: 1280, top: -183, bottom: 183 },
+  narrow: { left: 36, right: 1250, top: -165, bottom: 215 },
 };
 
 let frame, lamp, lenses, screenX;
@@ -97,7 +97,7 @@ function el(tag, attrs, parent = svg) {
   return node;
 }
 
-let rayGroup, closeUp, parts;
+let rayGroup, parts;
 
 function build() {
   const w = frame.right - frame.left;
@@ -108,7 +108,7 @@ function build() {
   svg.style.setProperty('--label', `${label}px`);
   el('line', { class: 'axis', x1: frame.left, x2: frame.right, y1: 0, y2: 0 });
   const glassGroup = el('g', {});
-  rayGroup = el('g', { id: 'rays', 'aria-hidden': 'true' });
+  rayGroup = el('g', { 'aria-hidden': 'true' });
 
   const part = (name, get, set, extra = '') => {
     const g = el('g', { role: 'slider', tabindex: 0, 'aria-label': `${name} position`, 'aria-valuemin': 0, 'aria-valuemax': 128, class: extra });
@@ -156,20 +156,6 @@ function build() {
   el('rect', { class: 'solid', x: 0, y: -REACH, width: 7, height: 2 * REACH }, wall.g);
   el('text', { y: REACH + label + 3 }, wall.g).textContent = 'Screen';
   parts.push(wall);
-
-  // Close-up of where the rays meet the screen
-  const c = frame.lens;
-  const g = el('g', { class: 'closeup', 'aria-hidden': 'true' });
-  el('circle', { cx: c.x, cy: c.y, r: c.r }, el('clipPath', { id: 'closeup-clip' }, g));
-  closeUp = {
-    leads: [el('line', {}, g), el('line', {}, g)],
-    ring: el('circle', { class: 'ring', cx: c.x, cy: c.y, r: c.r }, g),
-  };
-  const inside = el('g', { 'clip-path': 'url(#closeup-clip)' }, g);
-  closeUp.view = el('use', { href: '#rays' }, inside);
-  el('rect', { class: 'solid', x: c.x + c.r * 0.5, y: c.y - c.r, width: c.r, height: 2 * c.r }, inside);
-  el('circle', { class: 'rim', cx: c.x, cy: c.y, r: c.r }, g);
-  el('text', { class: 'end', x: c.x - c.r - 8 * px, y: c.y - (narrow.matches ? 0 : 28) }, g).textContent = `Close-up, ${c.zoom}×`;
 }
 
 function drag(g, get, set) {
@@ -214,14 +200,6 @@ function draw() {
     g.setAttribute('aria-valuetext', `${(x / 10).toFixed(1)} mm along the bench`);
   }
   const low = Math.min(...landed), high = Math.max(...landed);
-  const middle = landed.length ? (low + high) / 2 : 0;
-  const c = frame.lens;
-  const zoomed = c.r / c.zoom;
-  closeUp.view.setAttribute('transform', `translate(${c.x + c.r * 0.5} ${c.y}) scale(${c.zoom}) translate(${-screenX} ${-middle})`);
-  closeUp.leads.forEach((line, i) => {
-    const attrs = { x1: c.x + (i ? c.r * 0.9 : -c.r * 0.3), y1: c.y + c.r * (i ? 0.43 : 0.95), x2: screenX, y2: middle + (i ? 1 : -1) * zoomed * 0.3 };
-    for (const key in attrs) line.setAttribute(key, attrs[key]);
-  });
   readout.textContent = landed.length
     ? `${landed.length} of ${2 * RAYS} rays land within ${((high - low) / 10).toFixed(1)} mm`
     : 'No rays reach the screen';
