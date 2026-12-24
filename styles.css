@@ -97,6 +97,7 @@ dt { font-weight: 700; }
 #study { padding-top: 0; }
 
 footer { background: var(--ink); color: var(--sodium); }
+footer p a { overflow-wrap: anywhere; }
 footer p { font-size: clamp(24px, 2.8vw, 38px); line-height: 1.2; letter-spacing: -0.015em; max-width: 24em; }
 footer :focus-visible { outline-color: var(--sodium); }
 
