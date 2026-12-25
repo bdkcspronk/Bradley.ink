@@ -33,7 +33,6 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .top nav, .top div { display: flex; flex-wrap: wrap; column-gap: clamp(14px, 3vw, 32px); align-items: center; }
 .top a { padding: 10px 0; text-decoration: none; }
 .top a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
-.top .name { margin-right: auto; white-space: nowrap; font-weight: 700; }
 
 .hero { background: var(--emerald); padding-top: clamp(24px, 4vw, 56px); }
 h1 {
