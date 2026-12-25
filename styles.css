@@ -94,8 +94,9 @@ h2 { font-size: clamp(30px, 3.4vw, 46px); font-weight: 500; line-height: 1.05; l
 h3 { font-size: clamp(22px, 2vw, 27px); font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
 article { max-width: 62ch; }
 article + article { margin-top: 38px; }
-article.apart { max-width: none; margin-top: 56px; padding-top: 28px; border-top: 2px solid var(--ink); }
-.apart > * { max-width: 62ch; }
+.wide > p { max-width: 62ch; }
+.chapter p { margin-top: 12px; max-width: 24em; }
+.ruled { border-top: 2px solid var(--ink); }
 article p { margin-top: 8px; }
 article.wide { max-width: none; }
 .posters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0 0; padding: 0; list-style: none; }
@@ -116,7 +117,7 @@ article details { margin-top: 12px; }
 details dl { margin-top: 12px; }
 details dl div { grid-template-columns: 6.5em minmax(0, 1fr); }
 
-.detector { background: var(--emerald); }
+.detector { background: var(--emerald); border-top: 2px solid var(--ink); }
 .detector .row { padding-bottom: clamp(20px, 3vw, 40px); }
 .detector .row p { max-width: 62ch; }
 .row h3 + p { margin-top: 8px; }
@@ -170,4 +171,5 @@ footer p { font-size: clamp(24px, 2.8vw, 38px); line-height: 1.2; letter-spacing
   .orbits .controls { column-gap: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (max-width: 380px) { .top div { column-gap: 10px; font-size: 15px; } }
 @media (max-width: 345px) { .orbits .controls { column-gap: 9px; } }

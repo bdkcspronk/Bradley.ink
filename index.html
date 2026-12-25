@@ -12,16 +12,17 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=7ef7fbb5b7" />
+    <link rel="stylesheet" href="styles.css?v=deca179ed2" />
   </head>
   <body>
     <header class="top">
       <nav aria-label="Main">
         <a class="name" href="#top">Bradley</a>
         <div>
-          <a href="#work">Work</a>
-          <a href="#study">Study</a>
-          <a href="#hobby">Hobby</a>
+          <a href="#understand">Understand</a>
+          <a href="#build">Build</a>
+          <a href="#design">Design</a>
+          <a href="#explain">Explain</a>
           <a href="#contact">Contact</a>
         </div>
       </nav>
@@ -30,7 +31,7 @@
     <main id="top">
       <section class="hero">
         <h1>I help scientists show their work, with figures, 3D renders and simulations.</h1>
-        <p class="lead">I study theoretical physics and have used Blender since 2007. You can explain your research to me as it is, and I turn it into something others understand too. <a href="#contact">Tell me about your project</a>, or see some of my work below.</p>
+        <p class="lead">I study theoretical physics and have used Blender since 2007. You can explain your research to me as it is. I make sure I understand it, build what’s needed to show it, and design it so that others understand it too. <a href="#contact">Tell me about your project</a>, or go straight to <a href="#design">the figures I make for scientists</a>.</p>
 
         <div class="bench">
           <svg id="bench" role="group" aria-label="Interactive optical bench: a lamp sends rays through glass lenses onto a screen"></svg>
@@ -48,64 +49,12 @@
         </div>
       </section>
 
-      <section id="work" class="row">
-        <h2>Work</h2>
-        <div>
-          <article>
-            <h3>Freelance scientific visualisation</h3>
-            <p>This is what you can hire me for: 3D models and renders, vector diagrams, page layouts and covers. I make figures for scientists, and I made the cover of a PhD thesis. The aim is always that someone outside the field can read them too.</p>
-            <figure>
-              <img src="assets/figure-1200.webp" srcset="assets/figure-1200.webp 1200w, assets/figure-2400.webp 2400w" sizes="(max-width: 700px) 92vw, 640px" width="2400" height="995" loading="lazy" alt="3D illustration of a layered crystal on a silicon chip, with platinum strips on top wired to a current source and a voltmeter" />
-              <figcaption>One of my scientific illustrations, made in Blender.</figcaption>
-            </figure>
-            <figure>
-              <img src="assets/diffraction-1200.webp" srcset="assets/diffraction-1200.webp 1200w, assets/diffraction-1405.webp 1405w" sizes="(max-width: 700px) 92vw, 640px" width="1405" height="634" loading="lazy" alt="Side view of an optical setup on five stands, labelled a to e: a laser, two lenses, a thin upright object and a detector, with red curves showing the shape of the beam" />
-              <figcaption>A setup for measuring Fresnel diffraction, from one of my own lab reports. Making figures for those is how I learned to do this. The red curves show how the light is spread out, before and after it passes the object at (d).</figcaption>
-            </figure>
-            <figure>
-              <img src="assets/thesis-1200.webp" srcset="assets/thesis-1200.webp 1200w, assets/thesis-2400.webp 2400w" sizes="(max-width: 700px) 92vw, 640px" width="2400" height="1692" loading="lazy" alt="Thesis cover, back and front: two glossy snails on a black mirror, with shells that spiral in opposite directions" />
-              <figcaption>Cover for a PhD thesis on chiral crystals, made together with the author: the snails were his idea. Chiral things come in a left-handed and a right-handed version, like these two shells.</figcaption>
-            </figure>
-          </article>
-          <article class="apart">
-            <h3>A raytracer for optical measurement</h3>
-            <p>Besides my freelance work, I build simulations. For my bachelor’s thesis I wrote simulation software that follows light through a measurement system, to help decide how the instrument should be designed. It went well enough that I could stay and work there afterwards. I later rebuilt it to run in the browser, on the graphics card. It works with actual stock parts from Edmund Optics, light sources that follow the light distribution of a real LED, and a simulation of a real camera sensor, so you can try a setup before ordering anything. The lens at the top of this page is a toy cousin of it.</p>
-            <figure>
-              <a href="assets/raytracer-1600.webp"><img src="assets/raytracer-900.webp" srcset="assets/raytracer-900.webp 900w, assets/raytracer-1600.webp 1600w" sizes="(max-width: 700px) 92vw, 800px" width="1600" height="1473" loading="lazy" alt="Above, a drawing of an optical setup seen from the side: two lamps light a monkey head, and rays from it pass through a small opening and a lens to a sensor. Below, the photo the sensor takes: a cartoon monkey with a blue hat and a red pom-pom" /></a>
-              <figcaption>Two lamps, a monkey, an achromat from Edmund Optics and a sensor, and the photo that the simulated sensor takes.</figcaption>
-            </figure>
-            <details>
-              <summary>Everything the raytracer can do</summary>
-              <dl>
-                <div><dt>Parts</dt><dd>Single lenses, achromats, aspheres, telecentric pairs, pinholes, tubes, ring filters, beamsplitters, diffusers, mirrors, matte and glossy objects, and a camera sensor</dd></div>
-                <div><dt>Lights</dt><dd>Up to 16 at once: LEDs, spotlights, points and parallel beams, each with its own position, direction, power and colours. An LED can follow the beam shape and the colour spectrum of a real one</dd></div>
-                <div><dt>Stock parts</dt><dd>Actual lenses, a pinhole and a beamsplitter from the Edmund Optics catalogue, ready to drop into the setup</dd></div>
-                <div><dt>Glass</dt><dd>Real glass types that bend each colour by the right amount and absorb a little of it</dd></div>
-                <div><dt>Light paths</dt><dd>Rays can hit anything in any order, and split into a reflected and a refracted part at every surface, so ghost reflections show up too</dd></div>
-                <div><dt>3D</dt><dd>The same setup traced in full 3D, with lenses that can be shifted and tilted, building up the image pass by pass</dd></div>
-                <div><dt>Sensor</dt><dd>A real camera sensor, with its own pixel size, resolution and colour response, from the raw pixel mosaic to the finished photo</dd></div>
-                <div><dt>Measuring</dt><dd>Light intensity on any plane, focal points, spherical aberration, and the real best focus next to the textbook one</dd></div>
-                <div><dt>Editing</dt><dd>Drag and rotate parts on the bench, undo, and link positions with formulas, so moving one lens moves the rest along</dd></div>
-                <div><dt>Speed</dt><dd>Everything is traced on the graphics card: hundreds of thousands of rays again in a fraction of a second after each change</dd></div>
-                <div><dt>Export</dt><dd>Images, measurements, every single ray, and the whole setup to open again later</dd></div>
-              </dl>
-            </details>
-          </article>
-          <article>
-            <h3>Simulating equipment before it’s built</h3>
-            <p>2D and 3D simulations of real equipment, used to compare design options before anything was fabricated or tested.</p>
-          </article>
-          <dl>
-            <div><dt>3D</dt><dd>Blender, including geometry nodes and custom shaders</dd></div>
-            <div><dt>2D</dt><dd>Illustrator, InDesign, Inkscape, Affinity</dd></div>
-            <div><dt>Code</dt><dd>Python (also for machine learning), OpenGL, Mathematica</dd></div>
-          </dl>
-        </div>
-      </section>
-
-      <section id="study" class="detector">
+      <section id="understand" class="detector">
         <div class="row">
-          <h2>Study</h2>
+          <div class="chapter">
+            <h2>Understand</h2>
+            <p>I can only show your research well if I understand it first.</p>
+          </div>
           <div>
             <h3>Waiting for something invisible</h3>
             <p>After a Bachelor’s in Theoretical Physics, I’m now doing the Master’s at the University of Groningen, in the Quantum Universe track. I do my master’s project together with Nikhef, the Dutch institute for particle physics, and the international XENONnT collaboration.</p>
@@ -151,21 +100,89 @@
               <p>In my master’s project I work as a data scientist on real data from the XENONnT detector, in the search for dark matter. I use what I know about visualisation to show and analyse that data in a new way, so that other scientists working on it can see more of the context at once. In the second part of my thesis I’ll use neural networks on it.</p>
               <p>Applying those to physics is what interests me most. I finished a <a href="https://ocasys.rug.nl/current/catalog/course/WMPH054-05">course on deep learning in physics</a> with a 10 out of 10. For the project, four of us rebuilt a published neural network that recognises waves in clouds of extremely cold atoms, and improved on it.</p>
             </article>
-            <article>
-              <h3>Teaching assistant</h3>
-              <p>I assisted in many lab courses, and gave tutorials where I presented physics ideas to students. The longer I did it, the more responsibility I got: I designed new experiments and had input on the final exams.</p>
-            </article>
           </div>
         </div>
       </section>
 
-      <section id="hobby" class="orbits">
+      <section id="build" class="row">
+        <div class="chapter">
+          <h2>Build</h2>
+          <p>Some things don’t fit in a drawing. Then I write the software that shows them.</p>
+        </div>
+        <div>
+          <article class="wide">
+            <h3>A raytracer for optical measurement</h3>
+            <p>For my bachelor’s thesis I wrote simulation software that follows light through a measurement system, to help decide how the instrument should be designed. It went well enough that I could stay and work there afterwards. I later rebuilt it to run in the browser, on the graphics card. It works with actual stock parts from Edmund Optics, light sources that follow the light distribution of a real LED, and a simulation of a real camera sensor, so you can try a setup before ordering anything. The lens at the top of this page is a toy cousin of it.</p>
+            <figure>
+              <a href="assets/raytracer-1600.webp"><img src="assets/raytracer-900.webp" srcset="assets/raytracer-900.webp 900w, assets/raytracer-1600.webp 1600w" sizes="(max-width: 700px) 92vw, 800px" width="1600" height="1473" loading="lazy" alt="Above, a drawing of an optical setup seen from the side: two lamps light a monkey head, and rays from it pass through a small opening and a lens to a sensor. Below, the photo the sensor takes: a cartoon monkey with a blue hat and a red pom-pom" /></a>
+              <figcaption>Two lamps, a monkey, an achromat from Edmund Optics and a sensor, and the photo that the simulated sensor takes.</figcaption>
+            </figure>
+            <details>
+              <summary>Everything the raytracer can do</summary>
+              <dl>
+                <div><dt>Parts</dt><dd>Single lenses, achromats, aspheres, telecentric pairs, pinholes, tubes, ring filters, beamsplitters, diffusers, mirrors, matte and glossy objects, and a camera sensor</dd></div>
+                <div><dt>Lights</dt><dd>Up to 16 at once: LEDs, spotlights, points and parallel beams, each with its own position, direction, power and colours. An LED can follow the beam shape and the colour spectrum of a real one</dd></div>
+                <div><dt>Stock parts</dt><dd>Actual lenses, a pinhole and a beamsplitter from the Edmund Optics catalogue, ready to drop into the setup</dd></div>
+                <div><dt>Glass</dt><dd>Real glass types that bend each colour by the right amount and absorb a little of it</dd></div>
+                <div><dt>Light paths</dt><dd>Rays can hit anything in any order, and split into a reflected and a refracted part at every surface, so ghost reflections show up too</dd></div>
+                <div><dt>3D</dt><dd>The same setup traced in full 3D, with lenses that can be shifted and tilted, building up the image pass by pass</dd></div>
+                <div><dt>Sensor</dt><dd>A real camera sensor, with its own pixel size, resolution and colour response, from the raw pixel mosaic to the finished photo</dd></div>
+                <div><dt>Measuring</dt><dd>Light intensity on any plane, focal points, spherical aberration, and the real best focus next to the textbook one</dd></div>
+                <div><dt>Editing</dt><dd>Drag and rotate parts on the bench, undo, and link positions with formulas, so moving one lens moves the rest along</dd></div>
+                <div><dt>Speed</dt><dd>Everything is traced on the graphics card: hundreds of thousands of rays again in a fraction of a second after each change</dd></div>
+                <div><dt>Export</dt><dd>Images, measurements, every single ray, and the whole setup to open again later</dd></div>
+              </dl>
+            </details>
+          </article>
+          <article>
+            <h3>Simulating equipment before it’s built</h3>
+            <p>2D and 3D simulations of real equipment, used to compare design options before anything was fabricated or tested.</p>
+          </article>
+          <dl>
+            <div><dt>Code</dt><dd>Python (also for machine learning), OpenGL, Mathematica</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="design" class="row ruled">
+        <div class="chapter">
+          <h2>Design</h2>
+          <p>A figure should be correct, but also clear and good to look at.</p>
+        </div>
+        <div>
+          <article>
+            <h3>Freelance scientific visualisation</h3>
+            <p>This is what you can hire me for: 3D models and renders, vector diagrams, page layouts and covers. I make figures for scientists, and I made the cover of a PhD thesis. The aim is always that someone outside the field can read them too.</p>
+            <figure>
+              <img src="assets/figure-1200.webp" srcset="assets/figure-1200.webp 1200w, assets/figure-2400.webp 2400w" sizes="(max-width: 700px) 92vw, 640px" width="2400" height="995" loading="lazy" alt="3D illustration of a layered crystal on a silicon chip, with platinum strips on top wired to a current source and a voltmeter" />
+              <figcaption>One of my scientific illustrations, made in Blender.</figcaption>
+            </figure>
+            <figure>
+              <img src="assets/diffraction-1200.webp" srcset="assets/diffraction-1200.webp 1200w, assets/diffraction-1405.webp 1405w" sizes="(max-width: 700px) 92vw, 640px" width="1405" height="634" loading="lazy" alt="Side view of an optical setup on five stands, labelled a to e: a laser, two lenses, a thin upright object and a detector, with red curves showing the shape of the beam" />
+              <figcaption>A setup for measuring Fresnel diffraction, from one of my own lab reports. Making figures for those is how I learned to do this. The red curves show how the light is spread out, before and after it passes the object at (d).</figcaption>
+            </figure>
+            <figure>
+              <img src="assets/thesis-1200.webp" srcset="assets/thesis-1200.webp 1200w, assets/thesis-2400.webp 2400w" sizes="(max-width: 700px) 92vw, 640px" width="2400" height="1692" loading="lazy" alt="Thesis cover, back and front: two glossy snails on a black mirror, with shells that spiral in opposite directions" />
+              <figcaption>Cover for a PhD thesis on chiral crystals, made together with the author: the snails were his idea. Chiral things come in a left-handed and a right-handed version, like these two shells.</figcaption>
+            </figure>
+          </article>
+          <dl>
+            <div><dt>3D</dt><dd>Blender, including geometry nodes and custom shaders</dd></div>
+            <div><dt>2D</dt><dd>Illustrator, InDesign, Inkscape, Affinity</dd></div>
+          </dl>
+        </div>
+      </section>
+
+      <section id="fun" class="orbits">
         <div class="row">
-          <h2>Hobby</h2>
+          <div class="chapter">
+            <h2>For fun</h2>
+            <p>The same skills, in my own time.</p>
+          </div>
           <div>
             <article class="wide">
               <h3>Blender since 2007</h3>
-              <p>I love design and making things visible, so I do it for fun too. I use Blender for my own creative work. For the applied physics association at the University of Groningen I made more than 100 posters and magazine covers, some in Blender and some in Illustrator. I also give paid Blender workshops to bachelor’s and master’s students and PhD candidates.</p>
+              <p>I use Blender for my own creative work too. For the applied physics association at the University of Groningen I made more than 100 posters and magazine covers, some in Blender and some in Illustrator.</p>
               <ul class="posters">
                 <li><a href="assets/posters/bowling-1000.webp"><img src="assets/posters/bowling-500.webp" srcset="assets/posters/bowling-500.webp 500w, assets/posters/bowling-1000.webp 1000w" sizes="(max-width: 700px) 45vw, 260px" width="500" height="714" loading="lazy" alt="Bowling: a marbled ball rolling towards the pins, one of which is a beer bottle" /></a></li>
                 <li><a href="assets/posters/bridge-1000.webp"><img src="assets/posters/bridge-500.webp" srcset="assets/posters/bridge-500.webp 500w, assets/posters/bridge-1000.webp 1000w" sizes="(max-width: 700px) 45vw, 260px" width="500" height="714" loading="lazy" alt="Spaghetti bridge building competition: a fifties car under a suspension bridge" /></a></li>
@@ -195,7 +212,7 @@
             </article>
             <article>
               <h3>A live wallpaper of the solar system</h3>
-              <p>I made a <a href="https://github.com/bdkcspronk/anycentric-solarsystem-background-live">wallpaper for Windows</a> that shows where the planets are right now, using JPL’s planetary ephemeris. You can put any of them in the centre, and the others draw these patterns around it. It can also send the same scene to Blender, for a realistic view. This is a small demo.</p>
+              <p>I made a <a href="https://github.com/bdkcspronk/anycentric-solarsystem-background-live">wallpaper for Windows</a> that shows where the planets are right now, using JPL’s planetary ephemeris. You can put any of them in the centre, and the others draw these patterns around it. It can also send the same scene to Blender, for a realistic view. It took a bit of everything: the physics, the software and the design. This is a small demo.</p>
             </article>
           </div>
         </div>
@@ -236,6 +253,23 @@
             <div><dt>Updates</dt><dd>Redraws itself on a schedule, and can move on to the next body each time</dd></div>
           </dl>
         </details>
+      </section>
+
+      <section id="explain" class="row">
+        <div class="chapter">
+          <h2>Explain</h2>
+          <p>In the end, someone else has to understand it.</p>
+        </div>
+        <div>
+          <article>
+            <h3>Teaching assistant</h3>
+            <p>I assisted in many lab courses, and gave tutorials where I presented physics ideas to students. The longer I did it, the more responsibility I got: I designed new experiments and had input on the final exams.</p>
+          </article>
+          <article>
+            <h3>Blender workshops</h3>
+            <p>I give paid Blender workshops to bachelor’s and master’s students and PhD candidates.</p>
+          </article>
+        </div>
       </section>
     </main>
 
