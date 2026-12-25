@@ -104,8 +104,9 @@ article.wide { max-width: none; }
 article .covers-text { margin-top: 32px; }
 .posters.covers { margin-top: 16px; }
 /* Columns follow the pictures' proportions, so both are equally high. */
-.duo { display: grid; grid-template-columns: 1920fr 1478fr; gap: 16px; margin-top: 40px; }
+.duo { display: grid; grid-template-columns: 2433fr 1000fr; gap: 16px; margin-top: 40px; }
 .duo figure { margin: 0; }
+.duo + figure { margin-top: 40px; }
 .duo a { display: block; }
 @media (max-width: 700px) { .duo { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
 figure { margin: 24px 0 0; }
@@ -115,6 +116,10 @@ figcaption { margin-top: 10px; font-size: 16px; }
 dl { margin-top: 56px; border-top: 2px solid var(--ink); }
 dl div { display: grid; grid-template-columns: 5em minmax(0, 1fr); padding: 12px 0; border-bottom: 1px solid var(--ink); }
 dt { font-weight: 700; }
+
+summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+details dl { margin-top: 12px; }
+details dl div { grid-template-columns: 6em minmax(0, 1fr); }
 
 .detector { background: var(--emerald); }
 .detector .row { padding-bottom: clamp(20px, 3vw, 40px); }

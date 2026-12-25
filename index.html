@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=23e4101273" />
+    <link rel="stylesheet" href="styles.css?v=98fab63b50" />
   </head>
   <body>
     <header class="top">
@@ -144,14 +144,18 @@
               </ul>
               <div class="duo">
                 <figure>
-                  <a href="assets/cities-1920.webp"><img src="assets/cities-1200.webp" srcset="assets/cities-1200.webp 1200w, assets/cities-1920.webp 1920w" sizes="(max-width: 700px) 92vw, 440px" width="1920" height="1080" loading="lazy" alt="Pink cities on floating discs above the clouds, with a figure crouching on a purple flying vehicle in front" /></a>
-                  <figcaption>Aliens moving into their new floating cities. I made this scene for a competition.</figcaption>
+                  <a href="assets/house-bricks-2042.webp"><img src="assets/house-bricks-1200.webp" srcset="assets/house-bricks-1200.webp 1200w, assets/house-bricks-2042.webp 2042w" sizes="(max-width: 700px) 92vw, 550px" width="2042" height="1492" loading="lazy" alt="Two renders of a narrow Dutch brick house with a green door and a dormer: finished on the left, the same model on the right with every brick, tile and frame in a different bright colour" /></a>
+                  <figcaption>The house I grew up in, recreated one to one from almost 900 separate bricks. We had to move out, so I made this to keep it forever. On the right, every part has its own colour.</figcaption>
                 </figure>
                 <figure>
-                  <a href="assets/house-bricks-2042.webp"><img src="assets/house-bricks-1200.webp" srcset="assets/house-bricks-1200.webp 1200w, assets/house-bricks-2042.webp 2042w" sizes="(max-width: 700px) 92vw, 340px" width="2042" height="1492" loading="lazy" alt="Two renders of a narrow Dutch brick house with a green door and a dormer: finished on the left, the same model on the right with every brick, tile and frame in a different bright colour" /></a>
-                  <figcaption>The house I grew up in, recreated one to one from 891 separate bricks. We had to move out, so I made this to keep it forever. On the right, every part has its own colour.</figcaption>
+                  <a href="assets/vape-1080.webp"><img src="assets/vape-600.webp" srcset="assets/vape-600.webp 600w, assets/vape-1080.webp 1080w" sizes="(max-width: 700px) 92vw, 230px" width="1080" height="1920" loading="lazy" alt="Two 3D renders of the same vape on a grid floor: on the left with its parts pulled apart, down to the screws, on the right put together" /></a>
+                  <figcaption>A vape I designed, down to the threads and screws.</figcaption>
                 </figure>
               </div>
+              <figure>
+                <a href="assets/cities-1920.webp"><img src="assets/cities-1200.webp" srcset="assets/cities-1200.webp 1200w, assets/cities-1920.webp 1920w" sizes="(max-width: 700px) 92vw, 800px" width="1920" height="1080" loading="lazy" alt="Pink cities on floating discs above the clouds, with a figure crouching on a purple flying vehicle in front" /></a>
+                <figcaption>Aliens moving into their new floating cities. I made this scene for a competition.</figcaption>
+              </figure>
             </article>
             <article>
               <h3>A live wallpaper of the solar system</h3>
@@ -181,6 +185,20 @@
           <button type="button" id="sky-now" disabled>Today</button>
         </div>
         <p class="note">Drag to turn the view, or tap a body to hold it still. Colour shows the direction of motion and how fast it is. Each globe is lit from the real side and turned the way it is right now. The square root pulls far bodies in, and bends the orbits when you look along their plane. The size of the globes is not to scale. The demo uses simplified orbits. Planet maps by <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized, with clouds added to Earth), Ceres by NASA/JPL-Caltech/UCLA/MPS/DLR/IDA.</p>
+        <details class="note">
+          <summary>Everything you can set in the full version</summary>
+          <dl>
+            <div><dt>Bodies</dt><dd>The Sun, the Moon, eight planets and seven dwarf planets, in any combination, with any of them in the centre</dd></div>
+            <div><dt>Distances</dt><dd>To scale, square root, logarithmic, or any power you like</dd></div>
+            <div><dt>View</dt><dd>Turn it around three axes, with an optional overlay that shows the orientation</dd></div>
+            <div><dt>Trails</dt><dd>How far back they go, how finely they are sampled, and the most segments each one may use</dd></div>
+            <div><dt>Colour</dt><dd>Whether saturation follows the motion, and whether saturation and brightness follow the real speed or the speed as seen from the centre</dd></div>
+            <div><dt>Globes</dt><dd>Sized by their real radius or by how large they look from the centre, with adjustable contrast between big and small</dd></div>
+            <div><dt>Extras</dt><dd>Labels, glow, celestial guide circles and background colour</dd></div>
+            <div><dt>Output</dt><dd>Any width and height, with adjustable anti-aliasing</dd></div>
+            <div><dt>Updates</dt><dd>Redraws itself on a schedule, and can move on to the next body each time</dd></div>
+          </dl>
+        </details>
       </section>
     </main>
 
