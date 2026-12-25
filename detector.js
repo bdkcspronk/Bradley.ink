@@ -262,7 +262,7 @@
     }
 
     const signals = [[], [], []];
-    for (const h of hits) {
+    for (const h of shown()) {
       if (seen(h, h.time)) signals[0].push([h.time, h.size]);
       if (seen(h, h.second)) signals[1].push([h.second, h.size]);
       for (const s of h.strays) if (seen(h, s)) signals[2].push([s, 0]);
@@ -276,7 +276,7 @@
     const most = Math.max(5, busiest);
     c.fillStyle = INK;
     c.textAlign = 'left';
-    c.fillText('Signals in every thousandth of a second', left, 11);
+    c.fillText('Number of signals', left, 11);
     c.textAlign = 'right';
     c.fillText(`up to ${busiest}`, right, 11);
     const base = 104, tall = 72;
@@ -380,8 +380,13 @@
   }
   document.getElementById('tank-send').addEventListener('click', sendAnywhere);
 
-  back.addEventListener('click', () => { const list = shown(); play(list[list.indexOf(hit) - 1], false); });
-  next.addEventListener('click', () => { const list = shown(); play(list[list.indexOf(hit) + 1], false); });
+  const stepBy = (by) => {
+    const list = shown();
+    const to = list[list.indexOf(hit) + by];
+    if (to) play(to, false);
+  };
+  back.addEventListener('click', () => stepBy(-1));
+  next.addEventListener('click', () => stepBy(1));
   const nearest = (e) => {
     const time = logView.start + ((e.clientX - log.getBoundingClientRect().left - logView.left) / logView.width) * SPAN;
     const far = (h) => Math.max(h.time - time, time - h.second, 0);

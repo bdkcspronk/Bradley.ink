@@ -139,7 +139,6 @@ details dl div { grid-template-columns: 6.5em minmax(0, 1fr); }
 
 .detector .log-text { padding-top: clamp(24px, 3vw, 40px); padding-bottom: 20px; }
 .log { padding: 0 var(--gutter) 20px; }
-.log-text p + p { margin-top: 12px; }
 #log { display: block; width: 100%; height: 390px; cursor: pointer; }
 .unit { font-size: 15px; }
 .step { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; margin-top: 8px; }
