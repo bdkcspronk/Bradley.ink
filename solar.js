@@ -96,6 +96,7 @@
   async function makeGlobes(changed) {
     const T = await import('./vendor/three-0.188.0.min.js');
     const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
+    renderer.autoClear = false;
     const scene = new T.Scene();
     const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 20000);
     camera.position.z = 10000;
@@ -179,27 +180,10 @@
     }
 
     // Each dot has x, y (down), z, r, its axes and the direction of the Sun, all as seen on screen.
+    // They come sorted from back to front.
     state.draw = (dots, W, H, ratio) => {
-      if (state.lost) return null;
       for (const name in bodies) bodies[name].mesh.visible = false;
       const wanted = dots.map((d) => ({ d, entry: body(d.name) }));
-      if (wanted.some(({ entry }) => entry.waiting)) return null;
-      // The globes are far too big for their distances, so give each its own layer of depth.
-      // They pass in front of one another in the right order, but never cut into each other.
-      wanted.sort((p, q) => p.d.z - q.d.z);
-      for (const [layer, { d, entry }] of wanted.entries()) {
-        const [zero, east, pole] = d.axes.map((v) => v.map((n) => n * d.r));
-        entry.mesh.visible = true;
-        // The sphere's own y axis is north, and its z axis points to 90 degrees west.
-        entry.mesh.matrix.set(
-          zero[0], pole[0], -east[0], d.x,
-          zero[1], pole[1], -east[1], -d.y,
-          zero[2], pole[2], -east[2], layer * 1000,
-          0, 0, 0, 1,
-        );
-        entry.sun.set(...d.sun);
-        if (entry.size) entry.size.value = d.r;
-      }
       if (state.W !== W || state.H !== H || state.ratio !== ratio) {
         Object.assign(state, { W, H, ratio });
         renderer.setPixelRatio(ratio);
@@ -207,9 +191,28 @@
         Object.assign(camera, { left: -W / 2, right: W / 2, top: H / 2, bottom: -H / 2 });
         camera.updateProjectionMatrix();
       }
-      renderer.render(scene, camera);
+      renderer.clear();
+      // The globes are far too big for their distances, so they are painted one over the other.
+      // They pass in front of one another in the right order, but never cut into each other.
+      for (const { d, entry } of wanted) {
+        const [zero, east, pole] = d.axes.map((v) => v.map((n) => n * d.r));
+        entry.mesh.visible = true;
+        // The sphere's own y axis is north, and its z axis points to 90 degrees west.
+        entry.mesh.matrix.set(
+          zero[0], pole[0], -east[0], d.x,
+          zero[1], pole[1], -east[1], -d.y,
+          zero[2], pole[2], -east[2], 0,
+          0, 0, 0, 1,
+        );
+        entry.sun.set(...d.sun);
+        if (entry.size) entry.size.value = d.r;
+        renderer.clearDepth();
+        renderer.render(scene, camera);
+        entry.mesh.visible = false;
+      }
       return renderer.domElement;
     };
+    state.ready = (names) => !state.lost && names.map(body).every((entry) => !entry.waiting);
     return state;
   }
 
@@ -410,6 +413,9 @@
         };
       });
 
+      const sun = dots.find((d) => d.name === 'Sun');
+      const passing = []; // pieces of trail that run in front of the Sun
+
       // Where trails cross, the brighter one wins, so faded ones leave no dark cuts.
       ctx.globalCompositeOperation = 'lighten';
       trails.forEach(({ name, step, first, points, head }, n) => {
@@ -438,6 +444,7 @@
         // tied to moments in time too, so they don't shimmer.
         const middle = (i) => [((line[i][1] + line[i + 1][1]) / 2) * scale, (-(line[i][2] + line[i + 1][2]) / 2) * scale];
         let piece = null;
+        let over = null;
         for (let i = 1; i < line.length - 1; i++) {
           const at = line[i][0];
           if (piece !== Math.floor((first + at) / 2)) {
@@ -453,8 +460,16 @@
             ctx.strokeStyle = fade(h, s / 100, 0.64, Math.max(0, Math.min(1, 1 - age)) ** 1.3);
             ctx.beginPath();
             ctx.moveTo(...middle(i - 1));
+            over = null;
+            if (name !== 'Sun' && q[2] > sun.z && Math.hypot(line[i][1] * scale - sun.x, -line[i][2] * scale - sun.y) < sun.r * 2.5) {
+              over = { path: new Path2D(), colour: `hsl(${h} ${s}% 64% / ${Math.max(0, Math.min(1, 1 - age)) ** 1.3})` };
+              over.path.moveTo(...middle(i - 1));
+              passing.push(over);
+            }
           }
-          ctx.quadraticCurveTo(line[i][1] * scale, -line[i][2] * scale, ...middle(i));
+          const curve = [line[i][1] * scale, -line[i][2] * scale, ...middle(i)];
+          ctx.quadraticCurveTo(...curve);
+          if (over) over.path.quadraticCurveTo(...curve);
         }
         ctx.lineTo(dots[n].x, dots[n].y);
         ctx.stroke();
@@ -462,7 +477,6 @@
 
       ctx.globalCompositeOperation = 'source-over';
 
-      const sun = dots.find((d) => d.name === 'Sun');
       const shine = ctx.createRadialGradient(sun.x, sun.y, sun.r * 0.8, sun.x, sun.y, sun.r * 2.4);
       shine.addColorStop(0, 'rgb(255 194 26 / 0.5)');
       shine.addColorStop(0.35, 'rgb(255 194 26 / 0.14)');
@@ -470,9 +484,27 @@
       ctx.fillStyle = shine;
       ctx.fillRect(sun.x - sun.r * 2.4, sun.y - sun.r * 2.4, sun.r * 4.8, sun.r * 4.8);
 
-      const picture = globes && globes.draw(dots, W, H, canvas.width / W);
-      if (picture) ctx.drawImage(picture, -W / 2, -H / 2, W, H);
-      else [...dots].sort((p, q) => p.z - q.z).forEach(marker);
+      // From back to front: the Sun and all behind it, the trails before it, then the rest.
+      const order = [...dots].sort((p, q) => p.z - q.z);
+      const solid = globes && globes.ready(order.map((d) => d.name));
+      const paint = (some) => {
+        if (!some.length) return;
+        if (solid) ctx.drawImage(globes.draw(some, W, H, canvas.width / W), -W / 2, -H / 2, W, H);
+        else some.forEach(marker);
+      };
+      const cut = order.indexOf(sun) + 1;
+      paint(order.slice(0, cut));
+      if (passing.length) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(sun.x, sun.y, sun.r, 0, 7);
+        ctx.clip();
+        ctx.lineWidth = 1.9;
+        ctx.lineCap = 'butt';
+        for (const { path, colour } of passing) { ctx.strokeStyle = colour; ctx.stroke(path); }
+        ctx.restore();
+      }
+      paint(order.slice(cut));
       ctx.restore();
 
       const date = new Date(Date.now() + offset);
