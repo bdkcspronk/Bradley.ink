@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=14ede56942" />
+    <link rel="stylesheet" href="styles.css?v=f1a0ea4d20" />
   </head>
   <body>
     <header class="top">
@@ -128,13 +128,21 @@
             <label><input type="radio" name="planets" value="inner" checked /><span>Inner planets and Ceres</span></label>
             <label><input type="radio" name="planets" value="outer" /><span>Outer planets</span></label>
           </fieldset>
+          <div class="pair">
+            <p class="hold">Distances:</p>
+            <fieldset>
+              <legend>Distances</legend>
+              <label><input type="radio" name="distances" value="root" checked /><span>Square root</span></label>
+              <label><input type="radio" name="distances" value="real" /><span>To scale</span></label>
+            </fieldset>
+          </div>
           <p class="hold">Hold still:</p>
           <fieldset id="centres"><legend>Body at the centre</legend></fieldset>
           <p class="readout" id="sky-date"></p>
           <button type="button" id="sky-run">Run time</button>
           <button type="button" id="sky-now" disabled>Today</button>
         </div>
-        <p class="note">Drag to turn the view, or tap a body to hold it still. Colour shows the direction of motion and how fast it is. Each globe is lit from the real side and turned the way it is right now. Distances are to scale, the size of the globes is not. The demo uses simplified orbits. Planet maps by <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized, with clouds added to Earth), Ceres by NASA/JPL-Caltech/UCLA/MPS/DLR/IDA.</p>
+        <p class="note">Drag to turn the view, or tap a body to hold it still. Colour shows the direction of motion and how fast it is. Each globe is lit from the real side and turned the way it is right now. The square root pulls far bodies in, and bends the orbits when you look along their plane. The size of the globes is not to scale. The demo uses simplified orbits. Planet maps by <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, resized, with clouds added to Earth), Ceres by NASA/JPL-Caltech/UCLA/MPS/DLR/IDA.</p>
         <div class="row rest">
           <div>
             <article>
@@ -153,6 +161,6 @@
 
     <script src="script.js?v=299aa6a67d"></script>
     <script src="detector.js?v=c0ec61515a"></script>
-    <script src="solar.js?v=3f3624e411"></script>
+    <script src="solar.js?v=37d6740cb7"></script>
   </body>
 </html>

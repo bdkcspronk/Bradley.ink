@@ -123,6 +123,8 @@ dt { font-weight: 700; }
 #sky { display: block; width: 100%; height: clamp(400px, 62vw, 780px); cursor: grab; touch-action: pan-y; }
 .controls .wide { flex-basis: 100%; }
 .hold { margin-right: -8px; }
+.pair { display: flex; flex-basis: 100%; align-items: center; gap: 0 20px; }
+.controls .pair fieldset { flex-basis: auto; }
 #sky-date { flex: 0 0 auto; width: 8.6em; margin-left: auto; text-align: right; white-space: nowrap; }
 #sky-run { min-width: 4em; text-align: right; }
 #sky:active { cursor: grabbing; }

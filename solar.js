@@ -230,8 +230,9 @@
     let yaw = 0;
     // Seen from the north, with north up. 0 is straight down on the orbits, -180 straight up.
     // Tall phone screens get a rounder view.
-    let pitch = window.innerWidth < 700 ? -30 : -58;
+    let pitch = window.innerWidth < 700 ? -58 : -76;
     let globes = null;
+    let root = true; // draw the square root of distances
     let turned = 0; // extra degrees of rotation while time runs, as real days would only flicker
     let trails = [];
     let running = false;
@@ -264,6 +265,9 @@
         choose(centre);
       });
     }
+    for (const input of document.querySelectorAll('input[name="distances"]')) {
+      input.addEventListener('change', () => { root = input.value === 'root'; request(); });
+    }
     buttons();
 
     function choose(name) {
@@ -273,23 +277,43 @@
       request();
     }
 
-    // Trail vectors relative to the centre body, oldest first.
+    // Semi-major axis and eccentricity.
+    const shape = (name) => (name === 'Sun' ? [0, 0] : elements[name] || dwarfs[name]);
+    const from = (name, t) => {
+      const p = position(name, t);
+      const c = position(centre, t);
+      return [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
+    };
+
+    // Trail points relative to the centre body, oldest first. They sit at fixed moments in
+    // time, so a trail only gains points at its head and loses them at its tail.
     function compute() {
       const end = Date.now() + offset;
-      const years = groups[group][centre];
-      const steps = W < 700 ? 360 : 600;
-      trails = Object.keys(groups[group]).map((name) => {
-        const span = Math.min(years * 365.25 * DAY, end - EARLIEST);
-        const count = name === centre ? 0 : steps;
-        const points = [];
-        for (let i = 0; i <= count; i++) {
-          const t = count ? end - span * (1 - i / count) : end;
-          const p = position(name, t);
-          const c = position(centre, t);
-          points.push([p[0] - c[0], p[1] - c[1], p[2] - c[2]]);
+      const span = Math.min(groups[group][centre] * 365.25 * DAY, end - EARLIEST);
+      if (trails.group !== group || trails.centre !== centre) {
+        trails = Object.keys(groups[group]).map((name) => {
+          // 120 points in the shorter of the two orbits involved.
+          const a = Math.min(...[name, centre].filter((n) => n !== 'Sun').map((n) => shape(n)[0]));
+          return { name, step: name === centre ? Infinity : (365.25 * DAY * a ** 1.5) / 120, first: 0, points: [] };
+        });
+        Object.assign(trails, { group, centre });
+      }
+      for (const trail of trails) {
+        trail.head = from(trail.name, end);
+        if (trail.step === Infinity) continue;
+        const { step, points } = trail;
+        const oldest = Math.ceil((end - span) / step);
+        const newest = Math.floor(end / step);
+        const last = trail.first + points.length - 1;
+        if (!points.length || oldest > last || oldest < trail.first || newest < last) {
+          points.length = 0;
+          trail.first = oldest;
         }
-        return { name, points, dt: span / DAY / (count || 1) };
-      });
+        points.splice(0, oldest - trail.first);
+        trail.first = oldest;
+        for (let k = trail.first + points.length; k <= newest; k++) points.push(from(trail.name, k * step));
+      }
+      Object.assign(trails, { end, span });
       stale = false;
     }
 
@@ -325,38 +349,43 @@
       if (stale) compute();
       const cy = Math.cos(yaw * RAD), sy = Math.sin(yaw * RAD);
       const cp = Math.cos(pitch * RAD), sp = Math.sin(pitch * RAD);
-      let fastest = 0;
-      for (const { points, dt } of trails) {
-        points.forEach((p, i) => {
-          if (i) fastest = Math.max(fastest, Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) / dt);
-        });
-      }
       // Right, up and towards the viewer.
       const rotate = ([x, y, z]) => {
         const t = sy * x + cy * y;
         return [cy * x - sy * y, cp * t - sp * z, sp * t + cp * z];
       };
-      // Mild perspective, relative to the size of the picture.
-      let reach = 1e-9;
-      for (const { points } of trails) {
-        for (const p of points.slice(Math.floor(points.length * 0.2))) reach = Math.max(reach, Math.hypot(...p));
-      }
-      const project = (p) => {
-        const [u, v, w] = rotate(p);
+      // The furthest anything gets from the centre, and the fastest it goes (AU, AU per day).
+      const [a0, e0] = shape(centre);
+      const speedOf = ([a, e]) => (a ? (0.0172 * (1 + e)) / Math.sqrt(a) : 0);
+      const others = trails.filter((t) => t.name !== centre).map((t) => shape(t.name));
+      const reach = Math.max(...others.map(([a, e]) => a * (1 + e))) + a0 * (1 + e0);
+      const fastest = Math.max(...others.map(speedOf)) + speedOf([a0, e0]);
+
+      // From rotated coordinates to the flat picture, with mild perspective. As in the wallpapers,
+      // the square root is taken of the distance on screen, after turning the view. That is what
+      // bends orbits around the centre when they are seen from the side.
+      const flatten = ([u, v, w]) => {
         const near = 1 / Math.max(0.3, 1 - w / (4 * reach));
-        return [u * near, v * near, w, near];
+        const bend = root ? 1 / Math.sqrt(Math.max(1e-9, Math.hypot(u, v) * near)) : 1;
+        return [u * near * bend, v * near * bend, near];
       };
 
-      // Fit the trails in the frame. The oldest, nearly faded part may run out.
+      // Fit a disc of that size in the frame. It looks the same from every side, so the
+      // picture keeps its scale while it turns or while time runs.
       let wide = 1e-9;
       let tall = 1e-9;
-      const flat = trails.map(({ points }) => points.map(project));
-      for (const [u, v] of flat.flatMap((trail) => trail.slice(Math.floor(trail.length * 0.2)))) { wide = Math.max(wide, Math.abs(u)); tall = Math.max(tall, Math.abs(v)); }
-      const scale = Math.min((W / 2 - (W < 700 ? 24 : 40)) / wide, (H / 2 - 40) / tall);
+      for (let i = 0; i < 72; i++) {
+        const [u, v] = flatten(rotate([reach * Math.cos(i * 5 * RAD), reach * Math.sin(i * 5 * RAD), 0]));
+        wide = Math.max(wide, Math.abs(u));
+        tall = Math.max(tall, Math.abs(v));
+      }
+      const scale = Math.min((W / 2 - 20) / wide, (H / 2 - 24) / tall);
       // Smaller globes in a small picture, so that neighbours rarely overlap.
-      const small = Math.max(0.42, Math.min(1, ...tight[group].map(([gap, p, q]) => {
+      const small = Math.max(W < 700 ? 0.45 : 0.7, Math.min(1, ...tight[group].map(([gap, p, q]) => {
         const room = (name) => size[name] * (name === centre ? 1.5 : 1) * (name === 'Saturn' ? 2.33 : 1);
-        return (gap * scale) / (room(p) + room(q));
+        const far = Math.max(shape(p)[0], shape(q)[0]) + a0;
+        const seen = !root ? gap : p === centre || q === centre ? Math.sqrt(gap) : gap / (2 * Math.sqrt(far));
+        return (seen * scale) / (room(p) + room(q));
       })));
 
       ctx.clearRect(0, 0, W, H);
@@ -364,17 +393,17 @@
       ctx.translate(W / 2, H / 2);
       ctx.lineCap = 'round';
       const now = Date.now();
-      const sunAt = rotate(trails.find((t) => t.name === 'Sun').points.at(-1));
-      dots = trails.map(({ name, points }, n) => {
-        const [u, v, w, near] = flat[n].at(-1);
-        const here = rotate(points.at(-1));
+      const sunAt = rotate(trails.find((t) => t.name === 'Sun').head);
+      dots = trails.map(({ name, head }) => {
+        const here = rotate(head);
+        const [u, v, near] = name === centre ? [0, 0, 1] : flatten(here);
         const ray = sunAt.map((s, i) => s - here[i]);
         const far = Math.hypot(...ray) || 1;
         return {
           name,
           x: u * scale,
           y: -v * scale,
-          z: w * scale,
+          z: here[2],
           r: size[name] * small * near * (name === centre ? 1.5 : 1) * (name === 'Sun' && group === 'outer' ? 0.7 : 1),
           axes: axes(name, now, turned * Math.sign(spin[name][3])).map(rotate),
           sun: ray.map((s) => s / far),
@@ -383,24 +412,52 @@
 
       // Where trails cross, the brighter one wins, so faded ones leave no dark cuts.
       ctx.globalCompositeOperation = 'lighten';
-      trails.forEach(({ name, points, dt }, n) => {
-        const at = flat[n].map(([u, v]) => [u * scale, v * scale]);
-        let colour = 'hsl(45 100% 96%)';
+      trails.forEach(({ name, step, first, points, head }, n) => {
+        dots[n].colour = name === 'Sun' ? '#ffc21a' : 'hsl(45 100% 96%)';
+        if (points.length < 2) return;
         ctx.lineWidth = name === 'Sun' ? 2.8 : 1.9;
-        for (let i = 2; i < at.length; i += 2) {
-          const [a, b, c] = [at[i - 2], at[i - 1], at[i]];
-          const speed = Math.hypot(points[i][0] - points[i - 2][0], points[i][1] - points[i - 2][1]) / (2 * dt) / fastest;
-          const h = hue(c[0] - a[0], c[1] - a[1], c[0], c[1]);
-          const s = 45 + 50 * Math.min(1, speed);
-          colour = `hsl(${h} ${s}% 74%)`;
-          ctx.strokeStyle = fade(h, s / 100, 0.64, (i / at.length) ** 1.3);
-          ctx.beginPath();
-          ctx.moveTo(a[0], -a[1]);
-          ctx.lineTo(b[0], -b[1]);
-          ctx.lineTo(c[0], -c[1]);
-          ctx.stroke();
+        const turnedPoints = points.map(rotate);
+        turnedPoints.push(rotate(head));
+
+        // Flat points, with extra ones close to the centre where the square root bends sharply.
+        const line = [];
+        turnedPoints.forEach((p, i) => {
+          const q = turnedPoints[i - 1];
+          if (q && root) {
+            const move = Math.hypot(p[0] - q[0], p[1] - q[1]);
+            const extra = Math.min(12, Math.floor(move / (0.12 * Math.min(Math.hypot(p[0], p[1]), Math.hypot(q[0], q[1])) + 1e-9)));
+            for (let k = 1; k <= extra; k++) {
+              const f = k / (extra + 1);
+              line.push([i, ...flatten(p.map((x, j) => q[j] + (x - q[j]) * f))]);
+            }
+          }
+          line.push([i, ...flatten(p)]);
+        });
+
+        // Smooth curves through the midpoints, in short pieces of one colour. The pieces are
+        // tied to moments in time too, so they don't shimmer.
+        const middle = (i) => [((line[i][1] + line[i + 1][1]) / 2) * scale, (-(line[i][2] + line[i + 1][2]) / 2) * scale];
+        let piece = null;
+        for (let i = 1; i < line.length - 1; i++) {
+          const at = line[i][0];
+          if (piece !== Math.floor((first + at) / 2)) {
+            if (piece !== null) ctx.stroke();
+            piece = Math.floor((first + at) / 2);
+            const k = Math.min(at, points.length - 1);
+            const [p, q] = [turnedPoints[k - 1], turnedPoints[k]];
+            const speed = Math.hypot(...points[k].map((x, j) => x - points[k - 1][j])) / (step / DAY) / fastest;
+            const h = hue(q[0] - p[0], q[1] - p[1], q[0], q[1]);
+            const s = 45 + 50 * Math.min(1, speed);
+            const age = (trails.end - (first + at) * step) / trails.span;
+            if (name !== 'Sun') dots[n].colour = `hsl(${h} ${s}% 74%)`;
+            ctx.strokeStyle = fade(h, s / 100, 0.64, Math.max(0, Math.min(1, 1 - age)) ** 1.3);
+            ctx.beginPath();
+            ctx.moveTo(...middle(i - 1));
+          }
+          ctx.quadraticCurveTo(line[i][1] * scale, -line[i][2] * scale, ...middle(i));
         }
-        dots[n].colour = name === 'Sun' ? '#ffc21a' : colour;
+        ctx.lineTo(dots[n].x, dots[n].y);
+        ctx.stroke();
       });
 
       ctx.globalCompositeOperation = 'source-over';
@@ -473,7 +530,7 @@
         const eye = [Math.sin(angle * RAD) * Math.sin(pitch * RAD), Math.cos(angle * RAD) * Math.sin(pitch * RAD), Math.cos(pitch * RAD)];
         return bodies.reduce((sum, { name, sun }) => sum
           + Math.min(0.5, dot(sun, eye)) * (name === centre ? 2 : 1)
-          + (name === 'Saturn' ? 4 * Math.min(0.5, Math.abs(dot(axes(name, ms, 0)[2], eye))) : 0), 0);
+          + (name === 'Saturn' ? 8 * Math.min(0.5, Math.abs(dot(axes(name, ms, 0)[2], eye))) : 0), 0);
       };
       yaw = Array.from({ length: 36 }, (_, i) => i * 10).reduce((best, angle) => (score(angle) > score(best) ? angle : best));
     }
