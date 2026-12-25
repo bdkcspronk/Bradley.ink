@@ -2,7 +2,8 @@
 
 // Browser demo of github.com/bdkcspronk/anycentric-solarsystem-background-live.
 // The original reads JPL's DE440 ephemeris. This uses JPL's approximate Keplerian
-// elements (1800-2050) and the project's own orbit for Ceres.
+// elements (1800-2050) and the project's own orbit for Ceres. The trails are drawn in 2D,
+// the bodies with three.js.
 {
   const RAD = Math.PI / 180;
   const DAY = 86400000;
@@ -25,8 +26,16 @@
     Ceres: [2.7675, 0.0785, 10.6, 80.3, 73.6, 291.4, Date.UTC(2022, 0, 21)],
   };
 
-  // Marker radius (px).
-  const size = { Sun: 11, Mercury: 4, Venus: 5.5, Earth: 5.5, Mars: 4.5, Ceres: 3.5, Jupiter: 9, Saturn: 8, Uranus: 6.5, Neptune: 6.5 };
+  // Radius on a wide screen (px), not to scale. The body at the centre is drawn larger.
+  const size = { Sun: 30, Mercury: 11, Venus: 17, Earth: 18, Mars: 14, Ceres: 9, Jupiter: 27, Saturn: 20, Uranus: 16, Neptune: 16 };
+  // North pole (right ascension, declination), prime meridian at J2000 and turn per day, in degrees (IAU).
+  const spin = {
+    Sun: [286.13, 63.87, 84.176, 14.1844], Mercury: [281.01, 61.41, 329.5988, 6.1385108],
+    Venus: [272.76, 67.16, 160.2, -1.4813688], Earth: [0, 90, 190.147, 360.9856235],
+    Mars: [317.68, 52.89, 176.63, 350.89198226], Ceres: [291.418, 66.764, 170.65, 952.1532],
+    Jupiter: [268.057, 64.495, 284.95, 870.536], Saturn: [40.589, 83.537, 38.9, 810.7939024],
+    Uranus: [257.311, -15.175, 203.81, -501.1600928], Neptune: [299.36, 43.46, 249.978, 541.1397757],
+  };
   // The members of each group, with the years of trail to draw when that one is the centre.
   const groups = {
     inner: { Sun: 4.6, Mercury: 1.2, Venus: 2, Earth: 2, Mars: 3.76, Ceres: 4.6 },
@@ -60,7 +69,142 @@
     return orbit(a, e, incl, node, long - node, L - long);
   }
 
-  if (typeof module !== 'undefined') module.exports = { position };
+  // Directions in space of a body's axes: 0 degrees longitude, 90 degrees east, and the north pole.
+  function axes(name, ms, extra) {
+    const [ra, dec, w0, rate] = spin[name];
+    const W = (w0 + (rate * (ms - J2000)) / DAY + extra) % 360 * RAD;
+    const a = ra * RAD, d = dec * RAD, tilt = 23.4392911 * RAD;
+    const ecliptic = ([x, y, z]) => [x, y * Math.cos(tilt) + z * Math.sin(tilt), z * Math.cos(tilt) - y * Math.sin(tilt)];
+    const pole = ecliptic([Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)]);
+    const node = ecliptic([-Math.sin(a), Math.cos(a), 0]);
+    const side = cross(pole, node);
+    const zero = node.map((n, i) => n * Math.cos(W) + side[i] * Math.sin(W));
+    return [zero, cross(pole, zero), pole];
+  }
+  function cross(a, b) {
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  }
+
+  // The bodies as lit 3D globes, drawn on a hidden canvas that draw() copies into the picture.
+  // Works in screen pixels: x right, y up, z towards the viewer, with the centre body at the origin.
+  async function makeGlobes(changed) {
+    const T = await import('./vendor/three-0.188.0.min.js');
+    const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
+    const scene = new T.Scene();
+    const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 20000);
+    camera.position.z = 10000;
+    const loader = new T.TextureLoader();
+    const ball = new T.SphereGeometry(1, 64, 40);
+    const bodies = {};
+    const state = { lost: false };
+    renderer.domElement.addEventListener('webglcontextlost', () => { state.lost = true; changed(); });
+
+    const vertex = `
+      varying vec2 at; varying vec3 normal3; varying vec3 place;
+      void main() {
+        at = uv;
+        normal3 = normalize(mat3(modelMatrix) * normal);
+        place = mat3(modelMatrix) * position;
+        gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);
+      }`;
+    const surface = `
+      uniform sampler2D map; uniform vec3 sun; uniform vec3 air; uniform float glow;
+      varying vec2 at; varying vec3 normal3;
+      void main() {
+        vec3 n = normalize(normal3);
+        vec3 colour = texture2D(map, at).rgb;
+        float edge = 1.0 - max(n.z, 0.0);
+        if (glow > 0.5) {
+          colour = mix(vec3(1.0, 0.76, 0.1), colour * vec3(1.15, 1.25, 1.0), 0.45) * (1.12 - 0.35 * edge * edge);
+        } else {
+          float light = smoothstep(-0.12, 1.0, dot(n, sun));
+          colour = colour * (0.25 + 0.87 * light) + air * pow(edge, 3.0) * (0.08 + light);
+        }
+        gl_FragColor = vec4(colour, 1.0);
+      }`;
+    const rings = `
+      uniform sampler2D map; uniform vec3 sun; uniform float body;
+      varying vec3 place;
+      void main() {
+        float r = length(place) / body;
+        vec4 colour = texture2D(map, vec2((r - 1.236) / 1.091, 0.5));
+        float along = dot(place, sun);
+        float off = length(place - along * sun) / body;
+        float shade = along < 0.0 ? smoothstep(0.96, 1.04, off) : 1.0;
+        gl_FragColor = vec4(colour.rgb * (0.2 + 0.95 * shade), colour.a);
+      }`;
+    const air = { Earth: [0.25, 0.5, 1], Venus: [0.5, 0.4, 0.2], Mars: [0.35, 0.15, 0.08], Uranus: [0.1, 0.3, 0.35], Neptune: [0.1, 0.2, 0.6] };
+
+    function texture(file, entry) {
+      entry.waiting++;
+      const map = loader.load(`assets/planets/${file}.webp`, () => { entry.waiting--; changed(); });
+      map.anisotropy = 4;
+      return map;
+    }
+    function body(name) {
+      if (bodies[name]) return bodies[name];
+      const entry = bodies[name] = { waiting: 0, sun: new T.Vector3(0, 0, 1) };
+      entry.mesh = new T.Mesh(ball, new T.ShaderMaterial({
+        vertexShader: vertex,
+        fragmentShader: surface,
+        uniforms: {
+          map: { value: texture(name.toLowerCase(), entry) },
+          sun: { value: entry.sun },
+          air: { value: new T.Vector3(...(air[name] || [0, 0, 0])) },
+          glow: { value: name === 'Sun' ? 1 : 0 },
+        },
+      }));
+      entry.mesh.matrixAutoUpdate = false;
+      if (name === 'Saturn') {
+        entry.size = { value: 1 };
+        const ring = new T.Mesh(new T.RingGeometry(1.236, 2.327, 128, 1), new T.ShaderMaterial({
+          vertexShader: vertex,
+          fragmentShader: rings,
+          uniforms: { map: { value: texture('ring', entry) }, sun: { value: entry.sun }, body: entry.size },
+          side: T.DoubleSide,
+          transparent: true,
+          depthWrite: false,
+        }));
+        ring.rotation.x = Math.PI / 2;
+        entry.mesh.add(ring);
+      }
+      scene.add(entry.mesh);
+      return entry;
+    }
+
+    // Each dot has x, y (down), z, r, its axes and the direction of the Sun, all as seen on screen.
+    state.draw = (dots, W, H, ratio) => {
+      if (state.lost) return null;
+      for (const name in bodies) bodies[name].mesh.visible = false;
+      const wanted = dots.map((d) => ({ d, entry: body(d.name) }));
+      if (wanted.some(({ entry }) => entry.waiting)) return null;
+      for (const { d, entry } of wanted) {
+        const [zero, east, pole] = d.axes.map((v) => v.map((n) => n * d.r));
+        entry.mesh.visible = true;
+        // The sphere's own y axis is north, and its z axis points to 90 degrees west.
+        entry.mesh.matrix.set(
+          zero[0], pole[0], -east[0], d.x,
+          zero[1], pole[1], -east[1], -d.y,
+          zero[2], pole[2], -east[2], d.z,
+          0, 0, 0, 1,
+        );
+        entry.sun.set(...d.sun);
+        if (entry.size) entry.size.value = d.r;
+      }
+      if (state.W !== W || state.H !== H || state.ratio !== ratio) {
+        Object.assign(state, { W, H, ratio });
+        renderer.setPixelRatio(ratio);
+        renderer.setSize(W, H, false);
+        Object.assign(camera, { left: -W / 2, right: W / 2, top: H / 2, bottom: -H / 2 });
+        camera.updateProjectionMatrix();
+      }
+      renderer.render(scene, camera);
+      return renderer.domElement;
+    };
+    return state;
+  }
+
+  if (typeof module !== 'undefined') module.exports = { position, axes };
   else start();
 
   function start() {
@@ -74,9 +218,12 @@
     let group = 'inner';
     let centre = 'Earth';
     let offset = 0; // milliseconds away from the real present
-    let yaw = 20;
-    // Above 90 looks from the south side, as in the wallpapers. Tall phone screens get a rounder view.
-    let pitch = window.innerWidth < 700 ? 155 : 128;
+    let yaw = 0;
+    // Seen from the north, with north up. 0 is straight down on the orbits, -180 straight up.
+    // Tall phone screens get a rounder view.
+    let pitch = window.innerWidth < 700 ? -30 : -58;
+    let globes = null;
+    let turned = 0; // extra degrees of rotation while time runs, as real days would only flicker
     let trails = [];
     let running = false;
     let visible = false;
@@ -103,6 +250,7 @@
       input.addEventListener('change', () => {
         group = input.value;
         centre = group === 'inner' ? 'Earth' : 'Neptune';
+        aim();
         buttons();
         choose(centre);
       });
@@ -136,12 +284,12 @@
       stale = false;
     }
 
-    // The original's colour rule: hue from the direction of motion as seen from the
-    // centre (away or clockwise red, anticlockwise green, inward blue), saturation from speed.
+    // The original's colour rule: hue from the direction of motion around the centre (away or
+    // onwards red, backwards green, inward blue), saturation from speed.
     function hue(dx, dy, x, y) {
       const r = Math.hypot(x, y) || 1;
       const out = (dx * x + dy * y) / r;
-      const turn = (dy * x - dx * y) / r;
+      const turn = (dx * y - dy * x) / r;
       const R = Math.max(0, out) + Math.max(0, -turn);
       const G = Math.max(0, turn);
       const B = Math.max(0, -out);
@@ -174,8 +322,20 @@
           if (i) fastest = Math.max(fastest, Math.hypot(p[0] - points[i - 1][0], p[1] - points[i - 1][1]) / dt);
         });
       }
-      const project = ([x, y, z]) => {
-        return [cy * x - sy * y, cp * (sy * x + cy * y) - sp * z];
+      // Right, up and towards the viewer.
+      const rotate = ([x, y, z]) => {
+        const t = sy * x + cy * y;
+        return [cy * x - sy * y, cp * t - sp * z, sp * t + cp * z];
+      };
+      // Mild perspective, relative to the size of the picture.
+      let reach = 1e-9;
+      for (const { points } of trails) {
+        for (const p of points.slice(Math.floor(points.length * 0.2))) reach = Math.max(reach, Math.hypot(...p));
+      }
+      const project = (p) => {
+        const [u, v, w] = rotate(p);
+        const near = 1 / Math.max(0.3, 1 - w / (4 * reach));
+        return [u * near, v * near, w, near];
       };
 
       // Fit the trails in the frame, leaving room for names. The oldest, nearly faded part may run out.
@@ -183,36 +343,65 @@
       let tall = 1e-9;
       const flat = trails.map(({ points }) => points.map(project));
       for (const [u, v] of flat.flatMap((trail) => trail.slice(Math.floor(trail.length * 0.2)))) { wide = Math.max(wide, Math.abs(u)); tall = Math.max(tall, Math.abs(v)); }
-      const scale = Math.min((W / 2 - (W < 700 ? 24 : 90)) / wide, (H / 2 - 30) / tall);
+      const scale = Math.min((W / 2 - (W < 700 ? 24 : 90)) / wide, (H / 2 - 40) / tall);
+      const small = W < 700 ? 0.55 : 1;
 
       ctx.clearRect(0, 0, W, H);
       ctx.save();
       ctx.translate(W / 2, H / 2);
       ctx.lineCap = 'round';
-      dots = [];
+      const now = Date.now();
+      const sunAt = rotate(trails.find((t) => t.name === 'Sun').points.at(-1));
+      dots = trails.map(({ name, points }, n) => {
+        const [u, v, w, near] = flat[n].at(-1);
+        const here = rotate(points.at(-1));
+        const ray = sunAt.map((s, i) => s - here[i]);
+        const far = Math.hypot(...ray) || 1;
+        return {
+          name,
+          x: u * scale,
+          y: -v * scale,
+          z: w * scale,
+          r: size[name] * small * near * (name === centre ? 1.5 : 1) * (name === 'Sun' && group === 'outer' ? 0.7 : 1),
+          axes: axes(name, now, turned * Math.sign(spin[name][3])).map(rotate),
+          sun: ray.map((s) => s / far),
+        };
+      });
+      const front = []; // the bits of trail that pass in front of a body
 
       trails.forEach(({ name, points, dt }, n) => {
-        const at = flat[n].map(([u, v]) => [u * scale, v * scale]);
+        const at = flat[n].map(([u, v, w]) => [u * scale, v * scale, w * scale]);
         let colour = 'hsl(45 100% 96%)';
-        ctx.lineWidth = Math.sqrt(size[name]) * 0.85;
+        const width = name === 'Sun' ? 2.8 : 1.9;
         for (let i = 2; i < at.length; i += 2) {
           const [a, b, c] = [at[i - 2], at[i - 1], at[i]];
           const speed = Math.hypot(points[i][0] - points[i - 2][0], points[i][1] - points[i - 2][1]) / (2 * dt) / fastest;
           const h = hue(c[0] - a[0], c[1] - a[1], c[0], c[1]);
           const s = 45 + 50 * Math.min(1, speed);
           colour = `hsl(${h} ${s}% 74%)`;
-          ctx.strokeStyle = fade(h, s / 100, 0.64, (i / at.length) ** 1.3);
-          ctx.beginPath();
-          ctx.moveTo(a[0], -a[1]);
-          ctx.lineTo(b[0], -b[1]);
-          ctx.lineTo(c[0], -c[1]);
-          ctx.stroke();
+          const strength = (i / at.length) ** 1.3;
+          const piece = [a, b, c, width];
+          stroke([...piece, fade(h, s / 100, 0.64, strength)]);
+          if (dots.some((d) => {
+            const off = Math.hypot(b[0] - d.x, b[1] + d.y);
+            return off < d.r + 2 && b[2] > d.z + Math.sqrt(Math.max(0, d.r ** 2 - off ** 2));
+          })) front.push([...piece, `hsl(${h} ${s}% 64% / ${strength})`]);
         }
-        const end = at[at.length - 1];
-        dots.push({ name, x: end[0], y: -end[1], r: size[name], colour: name === 'Sun' ? '#ffc21a' : colour });
+        dots[n].colour = name === 'Sun' ? '#ffc21a' : colour;
       });
 
-      for (const d of dots) marker(d);
+      const sun = dots.find((d) => d.name === 'Sun');
+      const shine = ctx.createRadialGradient(sun.x, sun.y, sun.r * 0.8, sun.x, sun.y, sun.r * 2.4);
+      shine.addColorStop(0, 'rgb(255 194 26 / 0.5)');
+      shine.addColorStop(0.35, 'rgb(255 194 26 / 0.14)');
+      shine.addColorStop(1, 'rgb(255 194 26 / 0)');
+      ctx.fillStyle = shine;
+      ctx.fillRect(sun.x - sun.r * 2.4, sun.y - sun.r * 2.4, sun.r * 4.8, sun.r * 4.8);
+
+      const picture = globes && globes.draw(dots, W, H, canvas.width / W);
+      if (picture) ctx.drawImage(picture, -W / 2, -H / 2, W, H);
+      else [...dots].sort((p, q) => p.z - q.z).forEach(marker);
+      front.forEach(stroke);
       labels();
       ctx.restore();
 
@@ -222,19 +411,21 @@
       canvas.setAttribute('aria-label', `The solar system seen with ${centre} held still, ${dateText.textContent}. Arrow keys turn the view.`);
     }
 
-    function marker({ name, x, y, r, colour }) {
+    function stroke([a, b, c, width, colour]) {
+      ctx.lineWidth = width;
+      ctx.strokeStyle = colour;
+      ctx.beginPath();
+      ctx.moveTo(a[0], -a[1]);
+      ctx.lineTo(b[0], -b[1]);
+      ctx.lineTo(c[0], -c[1]);
+      ctx.stroke();
+    }
+
+    // A plain disc, for as long as the globes are loading or if the browser can't draw them.
+    function marker({ x, y, r, colour }) {
       ctx.fillStyle = colour;
       ctx.beginPath();
-      if (name === 'Sun') {
-        for (let i = 0; i < 10; i++) {
-          const q = i % 2 ? r * 0.45 : r;
-          ctx.lineTo(x + q * Math.sin((i * Math.PI) / 5), y - q * Math.cos((i * Math.PI) / 5));
-        }
-      } else if (dwarfs[name]) {
-        ctx.rect(x - r, y - r, 2 * r, 2 * r);
-      } else {
-        ctx.arc(x, y, r, 0, 7);
-      }
+      ctx.arc(x, y, r, 0, 7);
       ctx.fill();
     }
 
@@ -245,10 +436,10 @@
       ctx.textBaseline = 'middle';
       for (const d of dots) {
         const w = ctx.measureText(d.name).width;
-        const g = d.r + 7;
+        const g = d.r * (d.name === 'Saturn' ? 2.35 : 1) + 7;
         const spots = [[d.x + g, d.y], [d.x - g - w, d.y], [d.x - w / 2, d.y - g - 6], [d.x - w / 2, d.y + g + 6]];
         const ring = [];
-        for (let far = 22; far < 70; far += 12) {
+        for (let far = d.r + 16; far < d.r + 64; far += 12) {
           for (let k = 0; k < 12; k++) {
             const a = (k * Math.PI) / 6;
             ring.push([d.x + far * Math.cos(a) - (Math.cos(a) < -0.1 ? w : Math.cos(a) < 0.1 ? w / 2 : 0), d.y + far * Math.sin(a)]);
@@ -274,6 +465,7 @@
         queued = false;
         if (running) {
           // One full trail length passes in about 40 seconds.
+          turned += Math.min(50, now - last) * 0.03;
           offset += (Math.min(50, now - last) / 40000) * groups[group][centre] * 365.25 * DAY;
           if (Date.now() + offset > Date.UTC(2050, 0, 1)) { offset = Date.UTC(2050, 0, 1) - Date.now(); setRunning(false); }
           stale = true;
@@ -292,11 +484,30 @@
     }
 
     runButton.addEventListener('click', () => setRunning(!running));
-    nowButton.addEventListener('click', () => { offset = 0; stale = true; setRunning(false); });
+    nowButton.addEventListener('click', () => { offset = 0; turned = 0; stale = true; setRunning(false); });
+
+    // Start from the side where the bodies show most of their sunlit half, and Saturn its rings.
+    function aim() {
+      const ms = Date.now() + offset;
+      const bodies = Object.keys(groups[group]).filter((name) => name !== 'Sun').map((name) => {
+        const p = position(name, ms);
+        const far = Math.hypot(...p);
+        return { name, sun: p.map((n) => -n / far) };
+      });
+      const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+      const score = (angle) => {
+        const eye = [Math.sin(angle * RAD) * Math.sin(pitch * RAD), Math.cos(angle * RAD) * Math.sin(pitch * RAD), Math.cos(pitch * RAD)];
+        return bodies.reduce((sum, { name, sun }) => sum
+          + Math.min(0.5, dot(sun, eye)) * (name === centre ? 2 : 1)
+          + (name === 'Saturn' ? 4 * Math.min(0.5, Math.abs(dot(axes(name, ms, 0)[2], eye))) : 0), 0);
+      };
+      yaw = Array.from({ length: 36 }, (_, i) => i * 10).reduce((best, angle) => (score(angle) > score(best) ? angle : best));
+    }
+    aim();
 
     const turn = (dx, dy) => {
       yaw += dx;
-      pitch = Math.max(0, Math.min(180, pitch + dy));
+      pitch = Math.max(-180, Math.min(0, pitch + dy));
       request();
     };
     let grip = null;
@@ -317,7 +528,7 @@
         const x = e.clientX - box.left - W / 2;
         const y = e.clientY - box.top - H / 2;
         const hit = dots.map((d) => ({ d, r: Math.hypot(d.x - x, d.y - y) })).sort((a, b) => a.r - b.r)[0];
-        if (hit && hit.r < 24) choose(hit.d.name);
+        if (hit && hit.r < Math.max(24, hit.d.r + 6)) choose(hit.d.name);
       }
       grip = null;
     });
@@ -341,6 +552,13 @@
       if (visible) draw();
     }).observe(canvas);
     new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; last = performance.now(); request(); }).observe(canvas);
+    // The globes need a fair amount of data, so fetch them only when the section comes near.
+    const near = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      near.disconnect();
+      makeGlobes(request).then((made) => { globes = made; request(); }, () => {});
+    }, { rootMargin: '800px' });
+    near.observe(canvas);
     document.fonts.ready.then(request);
     setInterval(() => { if (!running) { stale = true; request(); } }, 60000);
   }
