@@ -24,13 +24,8 @@
   const log = document.getElementById('log');
   const SPAN = 60; // thousandths of a second
   // Simulated from textbook physics, not taken from any measurement. The light of each flash frees extra electrons all
-  // through the tank, which arrive within one full drift. After that, delayed electrons trickle out ever more slowly.
-  const hits = [
-    { x: 24, y: 30, depth: 118, time: 3, first: 0.75, second: 0.8, early: 9, late: 120, delayed: 60 },
-    { x: -34, y: 6, depth: 52, time: 21.5, first: 0.6, second: 1, early: 6, late: 190, delayed: 95 },
-    { x: 8, y: -41, depth: 86, time: 41, first: 1, second: 0.65, early: 12, late: 80, delayed: 45 },
-  ].map((h) => ({ ...h, at: h.time + (h.depth / DEPTH) * FULL_DRIFT }));
-  const EARLY = [], LATE = [], DELAYED = [];
+  // through the tank. They drift up too, so the deeper one starts, the later it arrives. Long after that, delayed
+  // electrons still come out of the surface near the second flash, ever more slowly.
   let seed = 7;
   const random = () => { // the same picture on every visit
     seed = (seed + 0x6d2b79f5) | 0;
@@ -39,17 +34,33 @@
     return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
   };
   const oneElectron = () => 0.22 + 0.09 * (random() + random() + random() - 1.5);
-  for (const h of hits) {
-    for (let i = 0; i < h.early; i++) EARLY.push([h.time + FULL_DRIFT * random(), oneElectron()]);
-    for (let i = 0; i < h.late; i++) {
-      const wait = random() ** 1.4; // most come early
-      LATE.push([h.at + 0.03 + FULL_DRIFT * wait, oneElectron() + 0.6 * h.second * (1 - wait) * random() ** 2]);
-    }
-    for (let i = 0; i < h.delayed; i++) {
-      const at = h.at + FULL_DRIFT * (60 / FULL_DRIFT) ** (random() ** 1.3); // a power law: about one over time
-      if (at < SPAN) DELAYED.push([at, oneElectron()]);
-    }
+  const inDisc = (radius) => { const r = radius * Math.sqrt(random()), a = 2 * Math.PI * random(); return [r * Math.cos(a), r * Math.sin(a)]; };
+  // Every electron: when it arrives, its size, and where in the tank it starts
+  function simulate(h) {
+    h.at = h.time + (h.depth / DEPTH) * FULL_DRIFT;
+    h.freed1 = Array.from({ length: h.early }, () => {
+      const [x, y] = inDisc(RADIUS - 3), part = random();
+      return { at: h.time + FULL_DRIFT * part, size: oneElectron(), x, y, depth: DEPTH * part };
+    });
+    h.freed2 = Array.from({ length: h.late }, () => {
+      const [x, y] = inDisc(RADIUS - 3), part = random();
+      return { at: h.at + FULL_DRIFT * part, size: oneElectron() + 0.6 * h.second * (1 - part) * random() ** 2, x, y, depth: DEPTH * part };
+    });
+    h.later = Array.from({ length: h.delayed }, () => {
+      const [dx, dy] = inDisc(14);
+      const near = Math.min(1, (RADIUS - 3) / Math.hypot(h.x + dx, h.y + dy));
+      // A power law: about one over time
+      return { at: h.at + FULL_DRIFT * (60 / FULL_DRIFT) ** (random() ** 1.3), size: oneElectron(), x: near * (h.x + dx), y: near * (h.y + dy), depth: 0 };
+    });
+    return h;
   }
+  const hits = [
+    { x: 24, y: 30, depth: 118, time: 3, first: 0.75, second: 0.8, early: 9, late: 120, delayed: 60 },
+    { x: -34, y: 6, depth: 52, time: 21.5, first: 0.6, second: 1, early: 6, late: 190, delayed: 95 },
+    { x: 8, y: -41, depth: 86, time: 41, first: 1, second: 0.65, early: 12, late: 80, delayed: 45 },
+  ].map(simulate);
+  const all = (kind) => hits.flatMap((h) => h[kind].map((e) => [e.at, e.size])).filter(([at]) => at < SPAN);
+  const EARLY = all('freed1'), LATE = all('freed2'), DELAYED = all('later');
   let hit = hits[0];
   let chosen = 0; // the hit picked on the timeline
   let near = null; // the hit under the mouse
@@ -65,7 +76,14 @@
 
   const wait = () => (hit.depth / DEPTH) * FULL_DRIFT;
   const surfaceAt = () => ARRIVE + wait() * SLOW; // the electrons start rising at the hit
-  const finishedAt = () => surfaceAt() + FLASH;
+  // The first two drifts play at the same slow speed; the delayed electrons after that play faster.
+  const LATER = 14; // thousandths of a second of delayed electrons
+  const LATER_TIME = 4.5; // seconds of animation for them
+  const driftedAt = () => surfaceAt() + FULL_DRIFT * SLOW;
+  const finishedAt = () => driftedAt() + LATER_TIME;
+  // From animation time to detector time after the hit, and back
+  const toDetector = (s) => (s < driftedAt() ? (s - ARRIVE) / SLOW : wait() + FULL_DRIFT + ((s - driftedAt()) / LATER_TIME) * LATER);
+  const toClock = (ms) => (ms < wait() + FULL_DRIFT ? ARRIVE + ms * SLOW : driftedAt() + ((ms - wait() - FULL_DRIFT) / LATER) * LATER_TIME);
 
   const sensors = [];
   for (let row = -6; row <= 6; row++) {
@@ -212,6 +230,20 @@
         }
       }
     }
+
+    // Electrons freed by the two flashes, drifting up from where they started
+    const freed = [[hit.freed1, ARRIVE, COLORS[0]], [hit.freed2, surface, COLORS[1]]];
+    for (const [electrons, from, color] of freed) {
+      if (calm ? now !== Infinity : now < from || now > from + FULL_DRIFT * SLOW) continue;
+      c.fillStyle = color;
+      const up = calm ? 0 : ((now - from) / (FULL_DRIFT * SLOW)) * DEPTH;
+      const grown = calm ? 1 : Math.min(1, (now - from) / 0.2);
+      for (const e of electrons) {
+        if (e.depth < up) continue;
+        const [u, v] = at(e.x, e.y, e.depth - up);
+        c.beginPath(); c.arc(u, v, 2.6 * grown, 0, 7); c.fill();
+      }
+    }
     c.restore();
 
     // Walls, drawn over the contents
@@ -224,9 +256,25 @@
     for (const side of [-1, 1]) { c.moveTo(ox + side * rx, top); c.lineTo(ox + side * rx, bottom); }
     c.stroke();
     if (glow(surface)) burst(...at(hit.x, hit.y, 0), 1 - glow(surface), rx * 0.5, '#f26a9a');
+    // A small flash at the surface for every electron that arrives
+    for (const [electrons, color] of [[hit.freed1, COLORS[0]], [hit.freed2, COLORS[1]], [hit.later, COLORS[2]]]) {
+      if (now === Infinity) break;
+      c.fillStyle = c.strokeStyle = color;
+      c.lineWidth = 1.5;
+      for (const e of electrons) {
+        const age = (now - toClock(e.at - hit.time)) / 0.35;
+        if (age < 0 || age > 1) continue;
+        const [u, v] = at(e.x, e.y, 0);
+        c.globalAlpha = 1 - age;
+        c.beginPath(); c.arc(u, v, 3, 0, 7); c.fill();
+        c.beginPath(); c.arc(u, v, 3 + 8 * age, 0, 7); c.stroke();
+      }
+      c.globalAlpha = 1;
+    }
 
     // Size
     const left = ox - rx - 12;
+    c.strokeStyle = INK;
     c.lineWidth = 1.5;
     c.beginPath();
     c.moveTo(left - 5, top); c.lineTo(left + 5, top); c.moveTo(left, top); c.lineTo(left, bottom); c.moveTo(left - 5, bottom); c.lineTo(left + 5, bottom);
@@ -261,7 +309,7 @@
     const px = (time) => left + (time / SPAN) * (right - left);
     logView = { left, width: right - left };
     const picked = hits.includes(hit) ? hit : null;
-    const time = clock === Infinity || clock < ARRIVE ? NaN : hit.time + (clock - ARRIVE) / SLOW;
+    const time = clock === Infinity || clock < ARRIVE ? NaN : hit.time + toDetector(clock);
 
     const laneTop = 122, lane = (H - 34 - laneTop) / 5;
     const floor = H - 34;
@@ -334,7 +382,7 @@
       }
     });
 
-    if (picked && time >= hit.time && time <= hit.at) {
+    if (picked && time <= SPAN) {
       c.lineWidth = 2;
       c.beginPath(); c.moveTo(px(time), 24); c.lineTo(px(time), floor); c.stroke();
     }
@@ -359,9 +407,9 @@
       : 'You made this hit yourself, so it isn’t on the timeline.';
     if (about.textContent !== line) about.textContent = line;
 
-    const step = clock < ARRIVE ? 0 : clock < ARRIVE + Math.min(FLASH, (wait() * SLOW) / 2) ? 1 : clock < surfaceAt() ? 2 : 3;
+    const step = clock < ARRIVE ? 0 : clock < ARRIVE + Math.min(FLASH, (wait() * SLOW) / 2) ? 1 : clock < surfaceAt() ? 2 : clock < surfaceAt() + FLASH ? 3 : 4;
     steps.forEach((li, i) => li.toggleAttribute('data-now', clock < finishedAt() && i === step));
-    const text = clock < finishedAt()
+    const text = clock < surfaceAt() + FLASH
       ? 'Measuring…'
       : `This wait was ${wait().toFixed(1)} thousandths of a second, so the hit was ${Math.round(hit.depth)} cm deep.`;
     if (result.textContent !== text) result.textContent = text;
@@ -382,7 +430,10 @@
     });
   }
 
-  function send(x, y, depth) { play({ x, y, depth }); }
+  function send(x, y, depth) {
+    const second = 0.6 + 0.4 * Math.random();
+    play(simulate({ x, y, depth, time: 0, second, early: 5 + Math.floor(8 * Math.random()), late: Math.round(180 * second), delayed: 70 }));
+  }
   function play(which) {
     hit = which;
     if (hits.includes(hit)) chosen = hits.indexOf(hit);
