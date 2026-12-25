@@ -97,7 +97,9 @@ article p { margin-top: 8px; }
 article.wide { max-width: none; }
 .posters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0 0; padding: 0; list-style: none; }
 .posters a, .posters img { display: block; width: 100%; height: auto; }
-@media (max-width: 700px) { .posters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+@media (max-width: 700px) { .posters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .covers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+article .covers-text { margin-top: 32px; }
+.posters.covers { margin-top: 16px; }
 figure { margin: 24px 0 0; }
 figure img { display: block; width: 100%; height: auto; }
 figcaption { margin-top: 10px; font-size: 16px; }
