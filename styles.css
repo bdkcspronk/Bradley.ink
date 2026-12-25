@@ -118,8 +118,9 @@ dl div { display: grid; grid-template-columns: 5em minmax(0, 1fr); padding: 12px
 dt { font-weight: 700; }
 
 summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
+article details { margin-top: 12px; }
 details dl { margin-top: 12px; }
-details dl div { grid-template-columns: 6em minmax(0, 1fr); }
+details dl div { grid-template-columns: 6.5em minmax(0, 1fr); }
 
 .detector { background: var(--emerald); }
 .detector .row { padding-bottom: clamp(20px, 3vw, 40px); }
