@@ -101,7 +101,6 @@ dt { font-weight: 700; }
 .detector .row { padding-bottom: clamp(20px, 3vw, 40px); }
 .detector .row p { max-width: 62ch; }
 .row h3 + p { margin-top: 8px; }
-.detector .rest { padding-top: 0; padding-bottom: clamp(48px, 7vw, 104px); }
 .rest > div { grid-column: -2 / -1; }
 .views { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px 40px; align-items: center; padding: 20px var(--gutter); }
 .views canvas { display: block; width: 100%; }
@@ -116,6 +115,7 @@ dt { font-weight: 700; }
 .orbits { background: var(--ink); color: #fff; }
 .orbits .row { padding-bottom: 0; }
 .orbits .row p { max-width: 62ch; }
+.detector .rest, .orbits .rest { padding-top: 0; padding-bottom: clamp(48px, 7vw, 104px); }
 .orbits :focus-visible { outline-color: var(--emerald); }
 #sky { display: block; width: 100%; height: clamp(400px, 62vw, 780px); cursor: grab; touch-action: pan-y; }
 .controls .wide { flex-basis: 100%; }
