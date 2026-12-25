@@ -103,14 +103,8 @@ article.wide { max-width: none; }
 @media (max-width: 700px) { .posters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .covers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 article .covers-text { margin-top: 32px; }
 .posters.covers { margin-top: 16px; }
-/* Columns follow the pictures' proportions, so both are equally high. */
-.duo { display: grid; grid-template-columns: 2433fr 1000fr; gap: 16px; margin-top: 40px; }
-.duo figure { margin: 0; }
-.duo + figure { margin-top: 40px; }
-.duo a { display: block; }
-@media (max-width: 700px) { .duo { grid-template-columns: minmax(0, 1fr); gap: 32px; } }
 figure { margin: 24px 0 0; }
-figure + figure { margin-top: 40px; }
+figure + figure, .posters + figure { margin-top: 40px; }
 figure img { display: block; width: 100%; height: auto; }
 figcaption { margin-top: 10px; font-size: 16px; }
 dl { margin-top: 56px; border-top: 2px solid var(--ink); }
