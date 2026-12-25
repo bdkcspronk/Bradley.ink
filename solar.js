@@ -97,6 +97,7 @@
     const T = await import('./vendor/three-0.188.0.min.js');
     const renderer = new T.WebGLRenderer({ alpha: true, antialias: true });
     renderer.autoClear = false;
+    renderer.setClearColor(0x000000, 0); // or the very first clear is solid black
     const scene = new T.Scene();
     const camera = new T.OrthographicCamera(-1, 1, 1, -1, 0, 20000);
     camera.position.z = 10000;
