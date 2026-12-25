@@ -338,12 +338,12 @@
         return [u * near, v * near, w, near];
       };
 
-      // Fit the trails in the frame, leaving room for names. The oldest, nearly faded part may run out.
+      // Fit the trails in the frame. The oldest, nearly faded part may run out.
       let wide = 1e-9;
       let tall = 1e-9;
       const flat = trails.map(({ points }) => points.map(project));
       for (const [u, v] of flat.flatMap((trail) => trail.slice(Math.floor(trail.length * 0.2)))) { wide = Math.max(wide, Math.abs(u)); tall = Math.max(tall, Math.abs(v)); }
-      const scale = Math.min((W / 2 - (W < 700 ? 24 : 90)) / wide, (H / 2 - 40) / tall);
+      const scale = Math.min((W / 2 - (W < 700 ? 24 : 40)) / wide, (H / 2 - 40) / tall);
       const small = W < 700 ? 0.55 : 1;
 
       ctx.clearRect(0, 0, W, H);
@@ -402,7 +402,6 @@
       if (picture) ctx.drawImage(picture, -W / 2, -H / 2, W, H);
       else [...dots].sort((p, q) => p.z - q.z).forEach(marker);
       front.forEach(stroke);
-      labels();
       ctx.restore();
 
       const date = new Date(Date.now() + offset);
@@ -427,35 +426,6 @@
       ctx.beginPath();
       ctx.arc(x, y, r, 0, 7);
       ctx.fill();
-    }
-
-    // Put each name on the first side of its marker that is free.
-    function labels() {
-      const taken = dots.map((d) => [d.x - d.r, d.y - d.r, d.x + d.r, d.y + d.r]);
-      ctx.font = '15px "Familjen Grotesk", Arial, sans-serif';
-      ctx.textBaseline = 'middle';
-      for (const d of dots) {
-        const w = ctx.measureText(d.name).width;
-        const g = d.r * (d.name === 'Saturn' ? 2.35 : 1) + 7;
-        const spots = [[d.x + g, d.y], [d.x - g - w, d.y], [d.x - w / 2, d.y - g - 6], [d.x - w / 2, d.y + g + 6]];
-        const ring = [];
-        for (let far = d.r + 16; far < d.r + 64; far += 12) {
-          for (let k = 0; k < 12; k++) {
-            const a = (k * Math.PI) / 6;
-            ring.push([d.x + far * Math.cos(a) - (Math.cos(a) < -0.1 ? w : Math.cos(a) < 0.1 ? w / 2 : 0), d.y + far * Math.sin(a)]);
-          }
-        }
-        const spot = [...spots, ...ring].find(([x, y]) => x > -W / 2 + 4 && x + w < W / 2 - 4
-          && !taken.some((b) => x < b[2] && x + w > b[0] && y - 9 < b[3] && y + 9 > b[1]))
-          || [Math.min(spots[0][0], W / 2 - w - 4), d.y - 16];
-        taken.push([spot[0], spot[1] - 9, spot[0] + w, spot[1] + 9]);
-        ctx.strokeStyle = '#0a1a13';
-        ctx.lineWidth = 5;
-        ctx.lineJoin = 'round';
-        ctx.strokeText(d.name, ...spot);
-        ctx.fillStyle = d.colour;
-        ctx.fillText(d.name, ...spot);
-      }
     }
 
     function request() {
@@ -559,7 +529,6 @@
       makeGlobes(request).then((made) => { globes = made; request(); }, () => {});
     }, { rootMargin: '800px' });
     near.observe(canvas);
-    document.fonts.ready.then(request);
     setInterval(() => { if (!running) { stale = true; request(); } }, 60000);
   }
 }
