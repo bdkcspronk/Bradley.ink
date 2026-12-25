@@ -172,4 +172,4 @@ footer p { font-size: clamp(24px, 2.8vw, 38px); line-height: 1.2; letter-spacing
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media (max-width: 380px) { .top div { column-gap: 10px; font-size: 15px; } }
-@media (max-width: 345px) { .orbits .controls { column-gap: 9px; } }
+@media (max-width: 345px) { .top div { column-gap: 8px; font-size: 14.5px; } .orbits .controls { column-gap: 9px; } }
