@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=2690848373" />
+    <link rel="stylesheet" href="styles.css?v=4bfe01e7bd" />
   </head>
   <body>
     <header class="top">
@@ -129,11 +129,11 @@
         <div class="row log-text">
           <h3>What else happened around it?</h3>
           <div>
-            <p>For my project I made an event viewer that puts every signal on a timeline, sorted by type, so you see at once what came before and after. This is a small version of it. Tap a hit to play it again, or make your own in the tank.</p>
+            <p>For my project I made an event viewer that puts every signal on a timeline, sorted by type, so you see at once what came before and after. This is a small version of it. Tap a hit to play it in the tank.</p>
           </div>
         </div>
         <div class="log">
-          <canvas id="log" role="img" aria-label="Timeline of made-up hits. A bar chart counts the signals over time, and below it there is one row each for first flashes, second flashes and stray electrons. Use the buttons below to step from hit to hit."></canvas>
+          <canvas id="log" role="img" aria-label="Timeline with three simulated hits. A bar chart counts the signals over time. Below it there is one row each for the first flash, the electrons freed by it, the second flash, the electrons freed by it, and the delayed electrons. Use the buttons below to step from hit to hit."></canvas>
           <p class="unit">Time in thousandths of a second</p>
           <div class="step">
             <button type="button" id="log-back">Previous hit</button>
@@ -141,7 +141,7 @@
             <p id="log-hit"></p>
           </div>
         </div>
-        <p class="note">Fake data.</p>
+        <p class="note">Simulated data. The tank is slowed down almost 2,000 times. Drag to turn it.</p>
         <div class="row rest">
           <div>
             <article>
@@ -249,7 +249,7 @@
     </footer>
 
     <script src="script.js?v=684acefcae"></script>
-    <script src="detector.js?v=643289409f"></script>
+    <script src="detector.js?v=ffaf3f59db"></script>
     <script src="solar.js?v=04e9f570be"></script>
   </body>
 </html>

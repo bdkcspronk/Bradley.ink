@@ -1,6 +1,6 @@
 'use strict';
 
-// A cartoon of how a liquid xenon detector finds where a particle hit. No real data.
+// A cartoon of how a liquid xenon detector finds where a particle hit, and a timeline with simulated data.
 // Size and speed are the published ones: 133 cm wide, 149 cm deep, about 2.2 ms from bottom to top.
 {
   const RADIUS = 66.4; // cm
@@ -8,6 +8,8 @@
   const FULL_DRIFT = 2.2; // thousandths of a second
   const SLOW = 4 / FULL_DRIFT; // seconds of animation per thousandth of a second
   const INK = '#0a1a13';
+  // First flash, second flash, delayed electrons: the tank uses the same hues, a bit lighter for the flashes.
+  const COLORS = ['#c98500', '#d55181', '#3987e5'];
 
   const tank = document.getElementById('tank');
   const steps = [...document.querySelectorAll('#tank-steps li')];
@@ -18,26 +20,38 @@
   const ARRIVE = 0.8;
   const FLASH = 1.3;
 
-  // The timeline: made-up hits, each with a first flash, a second flash and some stray electrons after it.
+  // The timeline
   const log = document.getElementById('log');
-  const SPAN = 50; // thousandths of a second in view
-  const hits = [];
-  function addHit(x, y, depth) {
-    const before = hits[hits.length - 1];
-    const drift = (depth / DEPTH) * FULL_DRIFT;
-    const time = before ? before.time + 3.4 + 2.4 * Math.random() : 2;
-    const size = 0.35 + 0.65 * Math.random();
-    const strays = Array.from({ length: 1 + Math.floor(1 + 6 * size * Math.random()) }, () => time + drift + 0.3 + Math.min(5, -1.3 * Math.log(1 - Math.random())));
-    hits.push({ x, y, depth, time, second: time + drift, size, strays });
-    if (hits.length > 40) hits.shift();
-    return hits[hits.length - 1];
+  const SPAN = 60; // thousandths of a second
+  // Simulated from textbook physics, not taken from any measurement. The light of each flash frees extra electrons all
+  // through the tank, which arrive within one full drift. After that, delayed electrons trickle out ever more slowly.
+  const hits = [
+    { x: 24, y: 30, depth: 118, time: 3, first: 0.75, second: 0.8, early: 9, late: 120, delayed: 60 },
+    { x: -34, y: 6, depth: 52, time: 21.5, first: 0.6, second: 1, early: 6, late: 190, delayed: 95 },
+    { x: 8, y: -41, depth: 86, time: 41, first: 1, second: 0.65, early: 12, late: 80, delayed: 45 },
+  ].map((h) => ({ ...h, at: h.time + (h.depth / DEPTH) * FULL_DRIFT }));
+  const EARLY = [], LATE = [], DELAYED = [];
+  let seed = 7;
+  const random = () => { // the same picture on every visit
+    seed = (seed + 0x6d2b79f5) | 0;
+    let n = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    n = (n + Math.imul(n ^ (n >>> 7), 61 | n)) ^ n;
+    return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
+  };
+  const oneElectron = () => 0.22 + 0.09 * (random() + random() + random() - 1.5);
+  for (const h of hits) {
+    for (let i = 0; i < h.early; i++) EARLY.push([h.time + FULL_DRIFT * random(), oneElectron()]);
+    for (let i = 0; i < h.late; i++) {
+      const wait = random() ** 1.4; // most come early
+      LATE.push([h.at + 0.03 + FULL_DRIFT * wait, oneElectron() + 0.6 * h.second * (1 - wait) * random() ** 2]);
+    }
+    for (let i = 0; i < h.delayed; i++) {
+      const at = h.at + FULL_DRIFT * (60 / FULL_DRIFT) ** (random() ** 1.3); // a power law: about one over time
+      if (at < SPAN) DELAYED.push([at, oneElectron()]);
+    }
   }
-  for (let i = 0; i < 9; i++) {
-    const r = 54 * Math.sqrt(Math.random()), a = 2 * Math.PI * Math.random();
-    addHit(r * Math.cos(a), r * Math.sin(a), 18 + 118 * Math.random());
-  }
-  let hit = addHit(-18, 12, 95);
-  let fresh = true; // a new hit appears on the timeline while it plays
+  let hit = hits[0];
+  let chosen = 0; // the hit picked on the timeline
   let near = null; // the hit under the mouse
   let logView = null;
   let clock = Infinity; // seconds since the particle was sent; Infinity shows the finished picture
@@ -141,9 +155,12 @@
     plate(DEPTH);
 
     const [hx, hy] = at(hit.x, hit.y, hit.depth);
-    const burst = (x, y, progress, size) => {
+    const burst = (x, y, progress, size, color) => {
       c.globalAlpha = 1 - progress;
-      c.fillStyle = '#fff';
+      const light = c.createRadialGradient(x, y, 0, x, y, size * (0.25 + 0.75 * progress));
+      light.addColorStop(0.45, '#fff');
+      light.addColorStop(1, color);
+      c.fillStyle = light;
       c.beginPath(); c.arc(x, y, size * (0.25 + 0.75 * progress), 0, 7); c.fill();
       c.globalAlpha = 1;
       c.strokeStyle = INK;
@@ -174,7 +191,7 @@
     c.fillStyle = INK;
     c.beginPath(); c.arc(from[0] + (hx - from[0]) * p, from[1] + (hy - from[1]) * p, 5, 0, 7); c.fill();
 
-    if (first) burst(hx, hy, 1 - first, rx * 0.8);
+    if (first) burst(hx, hy, 1 - first, rx * 0.8, '#ffc52e');
 
     // Electrons: knocked loose at the hit, then rising
     if (now > ARRIVE) {
@@ -206,7 +223,7 @@
     c.beginPath();
     for (const side of [-1, 1]) { c.moveTo(ox + side * rx, top); c.lineTo(ox + side * rx, bottom); }
     c.stroke();
-    if (glow(surface)) burst(...at(hit.x, hit.y, 0), 1 - glow(surface), rx * 0.5);
+    if (glow(surface)) burst(...at(hit.x, hit.y, 0), 1 - glow(surface), rx * 0.5, '#f26a9a');
 
     // Size
     const left = ox - rx - 12;
@@ -238,89 +255,92 @@
     c.clearRect(0, 0, W, H);
     c.font = '15px "Familjen Grotesk", Arial, sans-serif';
     c.textBaseline = 'middle';
-    c.fillStyle = c.strokeStyle = INK;
+    c.fillStyle = c.strokeStyle = '#fff';
 
-    const newest = hits[hits.length - 1];
-    const start = Math.max(0, newest.time + 6 - SPAN);
     const left = 1, right = W - 1;
-    const px = (time) => left + ((time - start) / SPAN) * (right - left);
-    logView = { start, left, width: right - left };
-    const time = clock === Infinity ? Infinity : clock < ARRIVE ? -Infinity : hit.time + (clock - ARRIVE) / SLOW;
-    // Stray electrons of a new hit trickle in while the second flash fades.
-    const late = clock === Infinity ? Infinity : hit.second + 6 * Math.max(0, (clock - surfaceAt()) / FLASH);
-    const seen = (h, at) => !fresh || h !== hit || at <= (at > h.second ? late : time);
+    const px = (time) => left + (time / SPAN) * (right - left);
+    logView = { left, width: right - left };
+    const picked = hits.includes(hit) ? hit : null;
+    const time = clock === Infinity || clock < ARRIVE ? NaN : hit.time + (clock - ARRIVE) / SLOW;
 
-    const laneTop = 122, lane = (H - 34 - laneTop) / 3;
+    const laneTop = 122, lane = (H - 34 - laneTop) / 5;
     const floor = H - 34;
     // The chosen hit, and the one under the mouse
-    for (const [h, color] of [[near, 'rgb(201 242 219 / 0.4)'], [hit, '#c9f2db']]) {
+    for (const [h, color] of [[near, 'rgb(255 255 255 / 0.1)'], [picked, 'rgb(255 255 255 / 0.2)']]) {
       if (!h) continue;
-      const a = Math.max(left, px(h.time - 0.5)), b = Math.min(right, px(h.second + 0.5));
+      const a = Math.max(left, px(h.time - 0.5)), b = Math.min(right, px(h.at + 0.5));
       if (b <= a) continue;
       c.fillStyle = color;
       c.fillRect(a, 24, b - a, floor - 24);
     }
 
-    const signals = [[], [], []];
-    for (const h of shown()) {
-      if (seen(h, h.time)) signals[0].push([h.time, h.size]);
-      if (seen(h, h.second)) signals[1].push([h.second, h.size]);
-      for (const s of h.strays) if (seen(h, s)) signals[2].push([s, 0]);
-    }
-    const inView = signals.map((row) => row.filter(([at]) => at >= start && at <= start + SPAN));
+    const rows = [
+      { name: 'First flash', color: COLORS[0], marks: hits.map((h) => [h.time, h.first]), width: 2.5 },
+      { name: 'Electrons freed by it', color: COLORS[0], marks: EARLY },
+      { name: 'Second flash', color: COLORS[1], marks: hits.map((h) => [h.at, h.second]), width: 5 },
+      { name: 'Electrons freed by it', color: COLORS[1], marks: LATE },
+      { name: 'Delayed electrons', color: COLORS[2], marks: DELAYED },
+    ];
 
-    // How many signals in every thousandth of a second
-    const bins = new Map();
-    for (const row of inView) for (const [at] of row) bins.set(Math.floor(at), (bins.get(Math.floor(at)) || 0) + 1);
-    const busiest = Math.max(0, ...bins.values());
-    const most = Math.max(5, busiest);
-    c.fillStyle = INK;
+    // How many signals over time, in finer steps where there is room
+    const fine = W > 700 ? 4 : 1; // bars per thousandth of a second
+    const gap = fine > 1 ? 0.5 : 1;
+    const bins = Array.from({ length: SPAN * fine }, () => [0, 0, 0, 0, 0]);
+    rows.forEach((row, i) => { for (const [at] of row.marks) bins[Math.min(SPAN * fine - 1, Math.floor(at * fine))][i] += 1; });
+    const busiest = Math.max(...bins.map((counts) => counts.reduce((sum, n) => sum + n)));
+    const most = busiest;
+    c.fillStyle = '#fff';
     c.textAlign = 'left';
     c.fillText('Number of signals', left, 11);
     c.textAlign = 'right';
     c.fillText(`up to ${busiest}`, right, 11);
     const base = 104, tall = 72;
-    for (const [bin, count] of bins) {
-      const a = Math.max(left, px(bin) + 1), b = Math.min(right, px(bin + 1) - 1);
-      if (b > a) c.fillRect(a, base - (count / most) * tall, b - a, (count / most) * tall);
-    }
+    bins.forEach((counts, bin) => {
+      let y = base;
+      for (const i of [4, 3, 2, 1, 0]) {
+        const h = (counts[i] / most) * tall;
+        c.fillStyle = rows[i].color;
+        c.fillRect(px(bin / fine) + gap, y - h, px(1 / fine) - px(0) - 2 * gap, h);
+        y -= h;
+      }
+    });
     c.lineWidth = 1.5;
     c.beginPath(); c.moveTo(left, base); c.lineTo(right, base); c.stroke();
 
     // One row for every type of signal
-    ['First flash', 'Second flash', 'Stray electrons'].forEach((name, i) => {
+    rows.forEach(({ name, color, marks, width }, i) => {
       const y = laneTop + lane * (i + 1);
       const room = lane - 34;
-      c.fillStyle = INK;
+      c.fillStyle = '#fff';
       c.textAlign = 'left';
       c.fillText(name, left, y - lane + 19);
       c.textAlign = 'right';
-      c.fillText(String(inView[i].length), right, y - lane + 19);
-      c.strokeStyle = INK;
+      c.fillText(String(marks.length), right, y - lane + 19);
+      c.strokeStyle = '#fff';
       c.lineWidth = 1;
       c.globalAlpha = 0.45;
       c.beginPath(); c.moveTo(left, y); c.lineTo(right, y); c.stroke();
       c.globalAlpha = 1;
-      for (const [at, size] of inView[i]) {
-        if (i < 2) {
-          const h = room * size * (i ? 1 : 0.6);
-          const w = i ? 5 : 2.5;
-          c.fillRect(px(at) - w / 2, y - h, w, h);
+      c.fillStyle = color;
+      for (const [at, size] of marks) {
+        if (width) {
+          c.fillRect(px(at) - width / 2, y - room * size, width, room * size);
         } else {
-          c.fillStyle = '#fff';
-          c.lineWidth = 1.5;
-          c.beginPath(); c.arc(px(at), y - 9, 3.5, 0, 7); c.fill(); c.stroke();
+          // Higher up is bigger
+          c.globalAlpha = 0.75;
+          c.beginPath(); c.arc(px(at), y - 5 - (room - 6) * size, 1.8, 0, 7); c.fill();
+          c.globalAlpha = 1;
         }
       }
     });
 
-    if (time >= hit.time && time <= hit.second) {
+    if (picked && time >= hit.time && time <= hit.at) {
       c.lineWidth = 2;
       c.beginPath(); c.moveTo(px(time), 24); c.lineTo(px(time), floor); c.stroke();
     }
 
-    c.fillStyle = INK;
-    for (let v = Math.ceil(start / 10) * 10; v <= start + SPAN; v += 10) {
+    c.fillStyle = '#fff';
+    for (let v = 0; v <= SPAN; v += 10) {
       const text = String(v);
       const half = c.measureText(text).width / 2 + 1;
       c.textAlign = 'center';
@@ -331,14 +351,12 @@
   const back = document.getElementById('log-back');
   const next = document.getElementById('log-next');
   const about = document.getElementById('log-hit');
-  const shown = () => { const start = hits[hits.length - 1].time + 6 - SPAN; return hits.filter((h) => h.time >= start); };
-
   function tell() {
-    const list = shown();
-    const i = list.indexOf(hit);
-    back.disabled = i <= 0;
-    next.disabled = i === list.length - 1;
-    const line = `Hit ${i + 1} of ${list.length}: ${wait().toFixed(1)} thousandths of a second between the flashes, then ${hit.strays.length} stray electrons.`;
+    back.disabled = chosen === 0;
+    next.disabled = chosen === hits.length - 1;
+    const line = hits.includes(hit)
+      ? `Hit ${chosen + 1} of ${hits.length}: ${wait().toFixed(1)} thousandths of a second between the flashes.`
+      : 'You made this hit yourself, so it isn’t on the timeline.';
     if (about.textContent !== line) about.textContent = line;
 
     const step = clock < ARRIVE ? 0 : clock < ARRIVE + Math.min(FLASH, (wait() * SLOW) / 2) ? 1 : clock < surfaceAt() ? 2 : 3;
@@ -364,10 +382,10 @@
     });
   }
 
-  function send(x, y, depth) { play(addHit(x, y, depth), true); }
-  function play(which, isNew) {
+  function send(x, y, depth) { play({ x, y, depth }); }
+  function play(which) {
     hit = which;
-    fresh = isNew;
+    if (hits.includes(hit)) chosen = hits.indexOf(hit);
     started = true;
     clock = calm ? Infinity : 0;
     last = performance.now();
@@ -381,18 +399,17 @@
   document.getElementById('tank-send').addEventListener('click', sendAnywhere);
 
   const stepBy = (by) => {
-    const list = shown();
-    const to = list[list.indexOf(hit) + by];
-    if (to) play(to, false);
+    const to = hits[chosen + by];
+    if (to) play(to);
   };
   back.addEventListener('click', () => stepBy(-1));
   next.addEventListener('click', () => stepBy(1));
   const nearest = (e) => {
-    const time = logView.start + ((e.clientX - log.getBoundingClientRect().left - logView.left) / logView.width) * SPAN;
-    const far = (h) => Math.max(h.time - time, time - h.second, 0);
-    return shown().reduce((a, b) => (far(b) < far(a) ? b : a));
+    const time = ((e.clientX - log.getBoundingClientRect().left - logView.left) / logView.width) * SPAN;
+    const far = (h) => Math.max(h.time - time, time - h.at, 0);
+    return hits.reduce((a, b) => (far(b) < far(a) ? b : a));
   };
-  log.addEventListener('click', (e) => { if (logView) play(nearest(e), false); });
+  log.addEventListener('click', (e) => { if (logView) play(nearest(e)); });
   log.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse' || !logView) return;
     const h = nearest(e);
@@ -441,7 +458,7 @@
     inSight.tank = entry.isIntersecting;
     visible = inSight.tank || inSight.log;
     last = performance.now();
-    if (entry.intersectionRatio > 0.5 && !started) play(hit, true);
+    if (entry.intersectionRatio > 0.5 && !started) play(hit);
     request();
   }, { threshold: [0, 0.6] }).observe(tank);
   document.fonts.ready.then(request);
