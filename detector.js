@@ -40,11 +40,25 @@
       if (Math.hypot(x, y) < RADIUS - 5) sensors.push([x, y]);
     }
   }
-  // The little cloud of freed electrons.
-  const cloud = Array.from({ length: 16 }, (_, i) => {
-    const r = 4.6 * Math.sqrt((i + 0.5) / 16);
-    return [r * Math.cos(i * 2.4), r * Math.sin(i * 2.4), 3 * Math.sin(i * 5.1)];
-  });
+  // The little cloud of freed electrons. Each one pops up somewhere in the cloud, wobbles, vanishes and pops up
+  // somewhere else. The cloud widens while it drifts, and some electrons get caught on the way and stay gone.
+  const ELECTRONS = 42;
+  const chance = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
+  const electron = (i, time, risen) => {
+    const life = 0.45 + 0.5 * chance(i, 1);
+    const age = time / life - chance(i, 2);
+    const turn = Math.floor(age);
+    if (turn < 0 || risen > 0.35 + 1.3 * chance(i, 3)) return null;
+    const part = age - turn;
+    const seed = i + 97 * turn;
+    const spread = (7 + 8 * risen) * Math.min(1, 0.3 + 0.7 * time);
+    const r = spread * Math.sqrt(chance(seed, 4));
+    const a = 2 * Math.PI * chance(seed, 5);
+    const wobble = (k) => 0.9 * Math.sin(time * (9 + 7 * chance(i, k)) + 6.3 * chance(seed, k));
+    // In with a little overshoot, out by shrinking.
+    const size = part < 0.25 ? 1.25 * Math.sin((part / 0.25) * 2.2) : part > 0.75 ? (1 - part) / 0.25 : 1;
+    return [r * Math.cos(a) + wobble(6), r * Math.sin(a) + wobble(7), spread * 1.3 * (chance(seed, 8) - 0.5) + wobble(9), Math.max(0, size)];
+  };
 
   function draw() {
     // The limits stop a canvas without its stylesheet from growing without end.
@@ -141,20 +155,22 @@
 
     if (first) burst(hx, hy, 1 - first, rx * 0.8);
 
-    // Electrons rising
-    if (now > ARRIVE + FLASH) {
-      const risen = Math.min(1, (now - ARRIVE - FLASH) / (wait() * SLOW));
+    // Electrons: knocked loose at the hit, then rising
+    if (now > ARRIVE) {
+      const risen = Math.max(0, Math.min(1, (now - ARRIVE - FLASH) / (wait() * SLOW)));
       const depth = hit.depth * (1 - risen);
       const [ex, ey] = at(hit.x, hit.y, depth);
       c.strokeStyle = INK;
       c.lineWidth = 2;
-      c.beginPath(); c.moveTo(hx, hy); c.lineTo(ex, ey); c.stroke();
+      if (risen > 0) { c.beginPath(); c.moveTo(hx, hy); c.lineTo(ex, ey); c.stroke(); }
       if (risen < 1) {
         c.fillStyle = '#fff';
         c.lineWidth = 1.5;
-        for (const [x, y, z] of cloud) {
-          const [u, v] = at(hit.x + x, hit.y + y, depth + z);
-          c.beginPath(); c.arc(u, v, 3, 0, 7); c.fill(); c.stroke();
+        for (let i = 0; i < ELECTRONS; i++) {
+          const e = electron(i, now - ARRIVE, risen);
+          if (!e || e[3] < 0.05) continue;
+          const [u, v] = at(hit.x + e[0], hit.y + e[1], Math.max(0, depth + e[2]));
+          c.beginPath(); c.arc(u, v, 3 * e[3], 0, 7); c.fill(); c.stroke();
         }
       }
     }
