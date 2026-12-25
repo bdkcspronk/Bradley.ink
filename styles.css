@@ -45,6 +45,7 @@ h1 {
   letter-spacing: -0.025em;
   text-wrap: balance;
 }
+.lead { margin-top: 20px; padding: 0 var(--gutter); max-width: calc(62ch + 2 * var(--gutter)); }
 
 #bench { display: block; width: 100%; height: auto; margin-top: 12px; user-select: none; -webkit-user-select: none; }
 #bench .axis { stroke: var(--ink); stroke-dasharray: 14 5 2 5; opacity: 0.45; }
