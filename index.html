@@ -12,15 +12,18 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=9d7b43a8fa" />
+    <link rel="stylesheet" href="styles.css?v=838544da0d" />
   </head>
   <body>
     <header class="top">
       <nav aria-label="Main">
         <a class="name" href="#top">Bradley Ink</a>
-        <a href="#work">Work</a>
-        <a href="#study">Study</a>
-        <a href="#contact">Contact</a>
+        <div>
+          <a href="#work">Work</a>
+          <a href="#study">Study</a>
+          <a href="#hobby">Hobby</a>
+          <a href="#contact">Contact</a>
+        </div>
       </nav>
     </header>
 
@@ -50,7 +53,7 @@
         <div>
           <article>
             <h3>A raytracer for optical measurement</h3>
-            <p>I wrote custom simulation software that follows light through a measurement system, to help decide how the instrument should be designed. The bench above is a toy cousin of it.</p>
+            <p>For my bachelor’s thesis, which was partly an internship, I wrote simulation software that follows light through a measurement system, to help decide how the instrument should be designed. The bench above is a toy cousin of it.</p>
           </article>
           <article>
             <h3>Simulating equipment before it’s built</h3>
@@ -68,11 +71,12 @@
         </div>
       </section>
 
-      <section id="detector" class="detector">
+      <section id="study" class="detector">
         <div class="row">
-          <h2>Waiting for something invisible</h2>
+          <h2>Study</h2>
           <div>
-            <p>Most of the matter in the universe can’t be seen. We call it dark matter, and nobody knows what it is made of. XENONnT tries to find out with a big tank of liquid xenon under a mountain in Italy. If a bit of dark matter ever bumps into the xenon, the tank should notice.</p>
+            <h3>Waiting for something invisible</h3>
+            <p>My master’s project is at XENONnT, an experiment that looks for dark matter. Most of the matter in the universe can’t be seen. That part is the dark matter, and nobody knows what it is made of. XENONnT tries to find out with a big tank of liquid xenon under a mountain in Italy. If a bit of dark matter ever bumps into the xenon, the tank should notice.</p>
           </div>
         </div>
         <div class="views">
@@ -90,13 +94,28 @@
             <button type="button" id="tank-send">Send another particle</button>
           </div>
         </div>
-        <p class="note">During my master’s project at XENONnT I made a viewer on the side, to make what happens in the tank as visual and intuitive as I could. This is a simple cartoon of the idea, slowed down almost 2,000 times, with no real data in it. Drag to turn the tank.</p>
+        <p class="note">During the project I made a viewer on the side, to make what happens in the tank as visual and intuitive as I could. This is a simple cartoon of the idea, slowed down almost 2,000 times, with no real data in it. Drag to turn the tank.</p>
+        <div class="row rest">
+          <div>
+            <article>
+              <h3>Master’s in Theoretical Physics: Quantum Universe</h3>
+              <p>In progress, following a Bachelor’s in Theoretical Physics.</p>
+            </article>
+            <article>
+              <h3>Teaching assistant</h3>
+              <p>I gave students feedback on their reasoning and their maths, and told instructors which parts of an assignment kept tripping people up.</p>
+            </article>
+          </div>
+        </div>
       </section>
 
-      <section id="orbits" class="orbits">
+      <section id="hobby" class="orbits">
         <div class="row">
-          <h2>Any body at the centre</h2>
-          <p>Pick a planet, hold it still, and watch what everything else appears to do around it. This is a demo of my <a href="https://github.com/bdkcspronk/anycentric-solarsystem-background-live">live wallpaper for Windows</a>, which draws the solar system as it is right now from JPL’s planetary ephemeris.</p>
+          <h2>Hobby</h2>
+          <div>
+            <h3>Any body at the centre</h3>
+            <p>I love design and making things visible, so I do it for fun too. Pick a planet, hold it still, and watch what everything else appears to do around it. This is a demo of my <a href="https://github.com/bdkcspronk/anycentric-solarsystem-background-live">live wallpaper for Windows</a>, which draws the solar system as it is right now from JPL’s planetary ephemeris.</p>
+          </div>
         </div>
         <canvas id="sky" tabindex="0" role="img" aria-label="The solar system seen with Earth held still"></canvas>
         <div class="controls">
@@ -112,20 +131,6 @@
           <button type="button" id="sky-now" disabled>Today</button>
         </div>
         <p class="note">Drag to turn the view, or tap a body to hold it still. Colour shows the direction of motion and how fast it is. Distances are to scale, the size of the dots is not. The demo uses simplified orbits.</p>
-      </section>
-
-      <section id="study" class="row">
-        <h2>Study</h2>
-        <div>
-          <article>
-            <h3>Master’s in Theoretical Physics: Quantum Universe</h3>
-            <p>In progress, following a Bachelor’s in Theoretical Physics.</p>
-          </article>
-          <article>
-            <h3>Teaching assistant</h3>
-            <p>I gave students feedback on their reasoning and their maths, and told instructors which parts of an assignment kept tripping people up.</p>
-          </article>
-        </div>
       </section>
     </main>
 

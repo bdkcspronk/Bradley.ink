@@ -30,10 +30,10 @@ a:hover { text-decoration-thickness: 3px; }
 h1, h2, h3, p, dl, dd { margin: 0; }
 
 .top { background: var(--emerald); padding: 10px var(--gutter) 0; }
-.top nav { display: flex; gap: clamp(14px, 3vw, 32px); align-items: center; }
+.top nav, .top div { display: flex; flex-wrap: wrap; column-gap: clamp(14px, 3vw, 32px); align-items: center; }
 .top a { padding: 10px 0; text-decoration: none; }
 .top a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
-.top .name { margin-right: auto; font-weight: 700; }
+.top .name { margin-right: auto; white-space: nowrap; font-weight: 700; }
 
 .hero { background: var(--emerald); padding-top: clamp(24px, 4vw, 56px); }
 h1 {
@@ -100,6 +100,9 @@ dt { font-weight: 700; }
 .detector { background: var(--emerald); }
 .detector .row { padding-bottom: clamp(20px, 3vw, 40px); }
 .detector .row p { max-width: 62ch; }
+.row h3 + p { margin-top: 8px; }
+.detector .rest { padding-top: 0; padding-bottom: clamp(48px, 7vw, 104px); }
+.rest > div { grid-column: -2 / -1; }
 .views { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px 40px; align-items: center; padding: 20px var(--gutter); }
 .views canvas { display: block; width: 100%; }
 #tank { height: clamp(400px, 50vw, 620px); cursor: pointer; touch-action: pan-y; }
@@ -122,10 +125,9 @@ dt { font-weight: 700; }
 #sky:focus-visible { outline-offset: -4px; }
 button:disabled { opacity: 0.45; cursor: default; text-decoration: none; }
 
-footer { background: var(--ink); color: var(--emerald); }
+footer { background: var(--emerald); }
 footer p a { overflow-wrap: anywhere; }
 footer p { font-size: clamp(24px, 2.8vw, 38px); line-height: 1.2; letter-spacing: -0.015em; max-width: 24em; }
-footer :focus-visible { outline-color: var(--emerald); }
 
 @media (max-width: 700px) {
   body { font-size: 17px; }
