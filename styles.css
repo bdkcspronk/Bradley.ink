@@ -123,7 +123,8 @@ dt { font-weight: 700; }
 #sky { display: block; width: 100%; height: clamp(400px, 62vw, 780px); cursor: grab; touch-action: pan-y; }
 .controls .wide { flex-basis: 100%; }
 .hold { margin-right: -8px; }
-#sky-date { white-space: nowrap; min-width: max-content; }
+#sky-date { flex: 0 0 auto; width: 8.6em; margin-left: auto; text-align: right; white-space: nowrap; }
+#sky-run { min-width: 4em; text-align: right; }
 #sky:active { cursor: grabbing; }
 #sky:focus-visible { outline-offset: -4px; }
 button:disabled { opacity: 0.45; cursor: default; text-decoration: none; }
@@ -141,3 +142,4 @@ footer p { font-size: clamp(24px, 2.8vw, 38px); line-height: 1.2; letter-spacing
   .orbits .controls { column-gap: 20px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+@media (max-width: 345px) { .orbits .controls { column-gap: 9px; } }
