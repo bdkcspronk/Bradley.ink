@@ -469,25 +469,17 @@
   log.addEventListener('pointerleave', () => { near = null; request(); });
 
   const turn = (dx, dy) => { yaw += dx; tilt = Math.max(6, Math.min(50, tilt + dy)); request(); };
-  let grip = null;
-  tank.addEventListener('pointerdown', (e) => { grip = { x: e.clientX, y: e.clientY, moved: 0 }; tank.setPointerCapture(e.pointerId); });
-  tank.addEventListener('pointermove', (e) => {
-    if (!grip) return;
-    const dx = e.clientX - grip.x, dy = e.clientY - grip.y;
-    grip = { x: e.clientX, y: e.clientY, moved: grip.moved + Math.abs(dx) + Math.abs(dy) };
-    if (grip.moved > 8) turn(-dx * 0.4, dy * 0.3);
-  });
-  tank.addEventListener('pointerup', (e) => {
-    if (grip && grip.moved <= 8 && view) {
+  draggable(tank, {
+    move(x, y, dx, dy) { turn(-dx * 0.4, dy * 0.3); },
+    tap(x, y) {
+      if (!view) return;
       // Place the hit on the upright plane through the middle of the tank.
       const box = tank.getBoundingClientRect();
-      const across = Math.max(-58, Math.min(58, (e.clientX - box.left - view.ox) / view.s));
-      const depth = (e.clientY - box.top - view.mid) / (view.s * view.ct) + DEPTH / 2;
+      const across = Math.max(-58, Math.min(58, (x - box.left - view.ox) / view.s));
+      const depth = (y - box.top - view.mid) / (view.s * view.ct) + DEPTH / 2;
       send(across * view.cy, -across * view.sy, Math.max(8, Math.min(DEPTH - 8, depth)));
-    }
-    grip = null;
+    },
   });
-  tank.addEventListener('pointercancel', () => { grip = null; });
   tank.addEventListener('keydown', (e) => {
     const step = { ArrowLeft: [6, 0], ArrowRight: [-6, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key];
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sendAnywhere(); }

@@ -574,29 +574,16 @@
       pitch = Math.max(-180, Math.min(0, pitch + dy));
       request();
     };
-    let grip = null;
-    canvas.addEventListener('pointerdown', (e) => {
-      grip = { x: e.clientX, y: e.clientY, moved: 0 };
-      canvas.setPointerCapture(e.pointerId);
-    });
-    canvas.addEventListener('pointermove', (e) => {
-      if (!grip) return;
-      const dx = e.clientX - grip.x;
-      const dy = e.clientY - grip.y;
-      grip = { x: e.clientX, y: e.clientY, moved: grip.moved + Math.abs(dx) + Math.abs(dy) };
-      if (grip.moved > 8) turn(dx * 0.35, -dy * 0.35);
-    });
-    canvas.addEventListener('pointerup', (e) => {
-      if (grip && grip.moved <= 8) {
+    draggable(canvas, {
+      move(x, y, dx, dy) { turn(dx * 0.35, -dy * 0.35); },
+      tap(tapX, tapY) {
         const box = canvas.getBoundingClientRect();
-        const x = e.clientX - box.left - W / 2;
-        const y = e.clientY - box.top - H / 2;
+        const x = tapX - box.left - W / 2;
+        const y = tapY - box.top - H / 2;
         const hit = dots.map((d) => ({ d, r: Math.hypot(d.x - x, d.y - y) })).sort((a, b) => a.r - b.r)[0];
         if (hit && hit.r < Math.max(24, hit.d.r + 6)) choose(hit.d.name);
-      }
-      grip = null;
+      },
     });
-    canvas.addEventListener('pointercancel', () => { grip = null; });
     canvas.addEventListener('keydown', (e) => {
       const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] }[e.key];
       if (!step) return;

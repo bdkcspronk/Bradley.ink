@@ -57,8 +57,12 @@ h1 {
 #bench text.start { text-anchor: start; }
 #bench .grab { fill: transparent; }
 #bench text { font-size: var(--label, 15px); fill: var(--ink); text-anchor: middle; }
-#bench [role="slider"] { cursor: ew-resize; touch-action: pan-y; outline: none; }
-#bench .lamp { cursor: move; touch-action: none; }
+#bench [role="slider"] { cursor: ew-resize; outline: none; }
+#bench .lamp { cursor: move; }
+/* A finger can scroll the page here; drag.js claims the other moves. */
+#bench, #tank, #sky { touch-action: pan-y pinch-zoom; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.touch-only { display: none; }
+@media (pointer: coarse) { .touch-only { display: inline; } }
 #bench [role="slider"]:hover text { text-decoration: underline; }
 #bench [role="slider"]:focus-visible .grab { stroke: var(--ink); stroke-width: 3; }
 
@@ -125,7 +129,7 @@ details dl div { grid-template-columns: 6.5em minmax(0, 1fr); }
 .rest > div { grid-column: -2 / -1; }
 .views { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px 40px; align-items: center; padding: 20px var(--gutter); }
 .views canvas { display: block; width: 100%; }
-#tank { height: clamp(400px, 50vw, 620px); cursor: pointer; touch-action: pan-y; }
+#tank { height: clamp(400px, 50vw, 620px); cursor: pointer; }
 .views .ask { font-size: clamp(24px, 2.3vw, 32px); line-height: 1.15; font-weight: 700; letter-spacing: -0.015em; }
 #tank-steps { margin: 20px 0; padding-left: 1.3em; }
 #tank-steps li { padding: 5px 8px; }
@@ -147,7 +151,7 @@ details dl div { grid-template-columns: 6.5em minmax(0, 1fr); }
 .orbits { padding-bottom: clamp(48px, 7vw, 104px); }
 .detector .rest { padding-top: 0; padding-bottom: clamp(48px, 7vw, 104px); }
 .orbits :focus-visible { outline-color: var(--emerald); }
-#sky { display: block; width: 100%; height: clamp(400px, 62vw, 780px); cursor: grab; touch-action: pan-y; }
+#sky { display: block; width: 100%; height: clamp(400px, 62vw, 780px); cursor: grab; }
 .controls .wide { flex-basis: 100%; }
 .hold { margin-right: -8px; }
 .pair { display: flex; flex-basis: 100%; align-items: center; gap: 0 20px; }

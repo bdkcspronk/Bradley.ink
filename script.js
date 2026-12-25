@@ -110,7 +110,7 @@ function build() {
 
   const part = (name, get, set, extra = '') => {
     const g = el('g', { role: 'slider', tabindex: 0, 'aria-label': `${name} position`, 'aria-valuemin': 0, 'aria-valuemax': w / 10, class: extra });
-    drag(g, get, set);
+    drag(g, get, set, extra === 'lamp');
     return { g, get };
   };
   const between = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -122,7 +122,9 @@ function build() {
     lamp.x = between(x, 24, first.x - first.half - 24);
     lamp.y = between(y, -h / 2 + 50, h / 2 - 50);
   }, 'lamp');
-  el('circle', { class: 'grab', r: 34 }, source.g);
+  // Room for a finger: about 48 px wide on a phone
+  const finger = narrow.matches ? (24 * w) / (svg.clientWidth || w) : 0;
+  el('circle', { class: 'grab', r: Math.max(34, finger) }, source.g);
   el('circle', { class: 'solid', r: 9 }, source.g);
   el('text', { y: label + 18 }, source.g).textContent = 'Lamp';
   parts.push(source);
@@ -137,7 +139,7 @@ function build() {
       const after = i < lenses.length - 1 ? lenses[i + 1].x - lenses[i + 1].half : screenX;
       L.x = between(x, before + L.half + 4, after - L.half - 4);
     });
-    el('rect', { class: 'grab', x: -L.half - 8, y: -L.h - 4, width: 2 * L.half + 16, height: 2 * L.h + 8 }, p.g);
+    el('rect', { class: 'grab', x: -Math.max(L.half + 8, finger), y: -L.h - 4, width: 2 * Math.max(L.half + 8, finger), height: 2 * L.h + 8 }, p.g);
     el('text', { y: L.h + label + 8 }, p.g).textContent = 'Lens';
     parts.push(p);
   });
@@ -146,7 +148,7 @@ function build() {
     screenX = between(x, last.x + last.half + 4, w - layout.bars - 20);
   });
   const reach = h / 2 - 42;
-  el('rect', { class: 'grab', x: -24, y: -reach, width: 48, height: 2 * reach }, wall.g);
+  el('rect', { class: 'grab', x: -Math.max(24, finger), y: -reach, width: 2 * Math.max(24, finger), height: 2 * reach }, wall.g);
   el('rect', { class: 'solid', x: 0, y: -reach, width: 7, height: 2 * reach }, wall.g);
   el('text', { y: reach + label + 6 }, wall.g).textContent = 'Screen';
   parts.push(wall);
@@ -155,21 +157,14 @@ function build() {
   barGroup.bars = el('path', { class: 'bars' }, barGroup);
 }
 
-function drag(g, get, set) {
-  let grip = null;
-  const at = (e) => new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
-  g.addEventListener('pointerdown', (e) => {
-    const p = at(e);
-    grip = { x: get().x - p.x, y: get().y - p.y };
-    g.setPointerCapture(e.pointerId);
+function drag(g, get, set, eager) {
+  const at = (x, y) => new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse());
+  let offset;
+  draggable(g, {
+    eager,
+    start(x, y) { const p = at(x, y); offset = { x: get().x - p.x, y: get().y - p.y }; },
+    move(x, y) { const p = at(x, y); set(p.x + offset.x, p.y + offset.y); draw(); },
   });
-  g.addEventListener('pointermove', (e) => {
-    if (!grip) return;
-    const p = at(e);
-    set(p.x + grip.x, p.y + grip.y);
-    draw();
-  });
-  for (const type of ['pointerup', 'pointercancel']) g.addEventListener(type, () => { grip = null; });
   g.addEventListener('keydown', (e) => {
     const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key];
     if (!step) return;
@@ -225,5 +220,12 @@ document.getElementById('reset').addEventListener('click', () => {
   reset();
 });
 narrow.addEventListener('change', reset);
-window.addEventListener('resize', () => { build(); draw(); });
+// Only a new width matters. On a phone the height also changes when the address bar slides away.
+let lastWidth = window.innerWidth;
+window.addEventListener('resize', () => {
+  if (window.innerWidth === lastWidth) return;
+  lastWidth = window.innerWidth;
+  build();
+  draw();
+});
 reset();
