@@ -2,7 +2,6 @@
 
 // A small 2D raytracer. Units are tenths of a millimetre; y = 0 is the optical axis.
 const svg = document.getElementById('bench');
-const readout = document.getElementById('readout');
 const narrow = window.matchMedia('(max-width: 700px)');
 
 const layouts = {
@@ -198,12 +197,10 @@ function drawBars() {
 function draw() {
   rayGroup.replaceChildren();
   hitGroup.replaceChildren();
-  const landed = [];
   for (let i = 0; i < layout.rays; i++) {
     const { path, y } = trace(layout.fan * ((2 * i) / (layout.rays - 1) - 1));
     el('polyline', { class: 'ray', points: path.map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(' ') }, rayGroup);
     if (y !== undefined) {
-      landed.push(y);
       el('circle', { class: 'hit', cx: screenX, cy: y, r: 3.5 }, hitGroup);
     }
   }
@@ -215,10 +212,6 @@ function draw() {
     g.setAttribute('aria-valuetext', `${(x / 10).toFixed(1)} mm along the bench`);
   }
   drawBars();
-  const spread = (Math.max(...landed) - Math.min(...landed)) / 10;
-  readout.textContent = landed.length
-    ? `${landed.length} of ${layout.rays} rays land, spread over ${spread.toFixed(1)} mm`
-    : 'No rays reach the screen';
 }
 
 for (const input of document.querySelectorAll('input[name="glass"]')) {
