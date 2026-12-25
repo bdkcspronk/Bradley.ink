@@ -29,7 +29,7 @@
   let last = 0;
 
   const wait = () => (hit.depth / DEPTH) * FULL_DRIFT;
-  const surfaceAt = () => ARRIVE + FLASH + wait() * SLOW;
+  const surfaceAt = () => ARRIVE + wait() * SLOW; // the electrons start rising at the hit
   const finishedAt = () => surfaceAt() + FLASH;
 
   const sensors = [];
@@ -46,9 +46,9 @@
   const chance = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
   const electron = (i, time, risen) => {
     const life = 0.45 + 0.5 * chance(i, 1);
-    const age = time / life - chance(i, 2);
+    const age = time / life + chance(i, 2);
     const turn = Math.floor(age);
-    if (turn < 0 || risen > 0.35 + 1.3 * chance(i, 3)) return null;
+    if (risen > 0.35 + 1.3 * chance(i, 3)) return null;
     const part = age - turn;
     const seed = i + 97 * turn;
     const spread = (7 + 8 * risen) * Math.min(1, 0.3 + 0.7 * time);
@@ -57,7 +57,7 @@
     const wobble = (k) => 0.9 * Math.sin(time * (9 + 7 * chance(i, k)) + 6.3 * chance(seed, k));
     // In with a little overshoot, out by shrinking.
     const size = part < 0.25 ? 1.25 * Math.sin((part / 0.25) * 2.2) : part > 0.75 ? (1 - part) / 0.25 : 1;
-    return [r * Math.cos(a) + wobble(6), r * Math.sin(a) + wobble(7), spread * 1.3 * (chance(seed, 8) - 0.5) + wobble(9), Math.max(0, size)];
+    return [r * Math.cos(a) + wobble(6), r * Math.sin(a) + wobble(7), spread * 1.3 * (chance(seed, 8) - 0.5) + wobble(9), Math.max(0, size) * Math.min(1, time / 0.15)];
   };
 
   function draw() {
@@ -157,7 +157,7 @@
 
     // Electrons: knocked loose at the hit, then rising
     if (now > ARRIVE) {
-      const risen = Math.max(0, Math.min(1, (now - ARRIVE - FLASH) / (wait() * SLOW)));
+      const risen = Math.max(0, Math.min(1, (now - ARRIVE) / (wait() * SLOW)));
       const depth = hit.depth * (1 - risen);
       const [ex, ey] = at(hit.x, hit.y, depth);
       c.strokeStyle = INK;
@@ -204,7 +204,7 @@
   }
 
   function tell() {
-    const step = clock < ARRIVE ? 0 : clock < ARRIVE + FLASH ? 1 : clock < surfaceAt() ? 2 : 3;
+    const step = clock < ARRIVE ? 0 : clock < ARRIVE + Math.min(FLASH, (wait() * SLOW) / 2) ? 1 : clock < surfaceAt() ? 2 : 3;
     steps.forEach((li, i) => li.toggleAttribute('data-now', clock < finishedAt() && i === step));
     const text = clock < finishedAt()
       ? 'Measuring…'
