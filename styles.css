@@ -137,6 +137,14 @@ details dl div { grid-template-columns: 6.5em minmax(0, 1fr); }
 #tank-steps li[data-now] { background: #fff; }
 #tank-result { margin: 16px 0 8px; font-weight: 700; min-height: 3em; }
 
+.detector .log-text { padding-top: clamp(24px, 3vw, 40px); padding-bottom: 20px; }
+.log { padding: 0 var(--gutter) 20px; }
+.log-text p + p { margin-top: 12px; }
+#log { display: block; width: 100%; height: 390px; cursor: pointer; }
+.unit { font-size: 15px; }
+.step { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; margin-top: 8px; }
+#log-hit { font-weight: 700; min-height: 1.5em; }
+
 .orbits { background: var(--ink); color: #fff; }
 .orbits .row { padding-bottom: 0; }
 .orbits .row p { max-width: 62ch; }

@@ -18,7 +18,28 @@
   const ARRIVE = 0.8;
   const FLASH = 1.3;
 
-  let hit = { x: -18, y: 12, depth: 95 };
+  // The timeline: made-up hits, each with a first flash, a second flash and some stray electrons after it.
+  const log = document.getElementById('log');
+  const SPAN = 50; // thousandths of a second in view
+  const hits = [];
+  function addHit(x, y, depth) {
+    const before = hits[hits.length - 1];
+    const drift = (depth / DEPTH) * FULL_DRIFT;
+    const time = before ? before.time + 3.4 + 2.4 * Math.random() : 2;
+    const size = 0.35 + 0.65 * Math.random();
+    const strays = Array.from({ length: 1 + Math.floor(1 + 6 * size * Math.random()) }, () => time + drift + 0.3 + Math.min(5, -1.3 * Math.log(1 - Math.random())));
+    hits.push({ x, y, depth, time, second: time + drift, size, strays });
+    if (hits.length > 40) hits.shift();
+    return hits[hits.length - 1];
+  }
+  for (let i = 0; i < 9; i++) {
+    const r = 54 * Math.sqrt(Math.random()), a = 2 * Math.PI * Math.random();
+    addHit(r * Math.cos(a), r * Math.sin(a), 18 + 118 * Math.random());
+  }
+  let hit = addHit(-18, 12, 95);
+  let fresh = true; // a new hit appears on the timeline while it plays
+  let near = null; // the hit under the mouse
+  let logView = null;
   let clock = Infinity; // seconds since the particle was sent; Infinity shows the finished picture
   let yaw = 20;
   let tilt = 20;
@@ -203,7 +224,123 @@
     c.fillText(label, left - 8, (top + bottom) / 2);
   }
 
+  function drawLog() {
+    const W = Math.min(2400, log.clientWidth);
+    const H = Math.min(600, log.clientHeight);
+    if (W < 200 || H < 200) return;
+    const ratio = Math.min(2, window.devicePixelRatio || 1);
+    if (log.width !== Math.round(W * ratio) || log.height !== Math.round(H * ratio)) {
+      log.width = Math.round(W * ratio);
+      log.height = Math.round(H * ratio);
+    }
+    const c = log.getContext('2d');
+    c.setTransform(ratio, 0, 0, ratio, 0, 0);
+    c.clearRect(0, 0, W, H);
+    c.font = '15px "Familjen Grotesk", Arial, sans-serif';
+    c.textBaseline = 'middle';
+    c.fillStyle = c.strokeStyle = INK;
+
+    const newest = hits[hits.length - 1];
+    const start = Math.max(0, newest.time + 6 - SPAN);
+    const left = 1, right = W - 1;
+    const px = (time) => left + ((time - start) / SPAN) * (right - left);
+    logView = { start, left, width: right - left };
+    const time = clock === Infinity ? Infinity : clock < ARRIVE ? -Infinity : hit.time + (clock - ARRIVE) / SLOW;
+    // Stray electrons of a new hit trickle in while the second flash fades.
+    const late = clock === Infinity ? Infinity : hit.second + 6 * Math.max(0, (clock - surfaceAt()) / FLASH);
+    const seen = (h, at) => !fresh || h !== hit || at <= (at > h.second ? late : time);
+
+    const laneTop = 122, lane = (H - 34 - laneTop) / 3;
+    const floor = H - 34;
+    // The chosen hit, and the one under the mouse
+    for (const [h, color] of [[near, 'rgb(201 242 219 / 0.4)'], [hit, '#c9f2db']]) {
+      if (!h) continue;
+      const a = Math.max(left, px(h.time - 0.5)), b = Math.min(right, px(h.second + 0.5));
+      if (b <= a) continue;
+      c.fillStyle = color;
+      c.fillRect(a, 24, b - a, floor - 24);
+    }
+
+    const signals = [[], [], []];
+    for (const h of hits) {
+      if (seen(h, h.time)) signals[0].push([h.time, h.size]);
+      if (seen(h, h.second)) signals[1].push([h.second, h.size]);
+      for (const s of h.strays) if (seen(h, s)) signals[2].push([s, 0]);
+    }
+    const inView = signals.map((row) => row.filter(([at]) => at >= start && at <= start + SPAN));
+
+    // How many signals in every thousandth of a second
+    const bins = new Map();
+    for (const row of inView) for (const [at] of row) bins.set(Math.floor(at), (bins.get(Math.floor(at)) || 0) + 1);
+    const busiest = Math.max(0, ...bins.values());
+    const most = Math.max(5, busiest);
+    c.fillStyle = INK;
+    c.textAlign = 'left';
+    c.fillText('Signals in every thousandth of a second', left, 11);
+    c.textAlign = 'right';
+    c.fillText(`up to ${busiest}`, right, 11);
+    const base = 104, tall = 72;
+    for (const [bin, count] of bins) {
+      const a = Math.max(left, px(bin) + 1), b = Math.min(right, px(bin + 1) - 1);
+      if (b > a) c.fillRect(a, base - (count / most) * tall, b - a, (count / most) * tall);
+    }
+    c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(left, base); c.lineTo(right, base); c.stroke();
+
+    // One row for every type of signal
+    ['First flash', 'Second flash', 'Stray electrons'].forEach((name, i) => {
+      const y = laneTop + lane * (i + 1);
+      const room = lane - 34;
+      c.fillStyle = INK;
+      c.textAlign = 'left';
+      c.fillText(name, left, y - lane + 19);
+      c.textAlign = 'right';
+      c.fillText(String(inView[i].length), right, y - lane + 19);
+      c.strokeStyle = INK;
+      c.lineWidth = 1;
+      c.globalAlpha = 0.45;
+      c.beginPath(); c.moveTo(left, y); c.lineTo(right, y); c.stroke();
+      c.globalAlpha = 1;
+      for (const [at, size] of inView[i]) {
+        if (i < 2) {
+          const h = room * size * (i ? 1 : 0.6);
+          const w = i ? 5 : 2.5;
+          c.fillRect(px(at) - w / 2, y - h, w, h);
+        } else {
+          c.fillStyle = '#fff';
+          c.lineWidth = 1.5;
+          c.beginPath(); c.arc(px(at), y - 9, 3.5, 0, 7); c.fill(); c.stroke();
+        }
+      }
+    });
+
+    if (time >= hit.time && time <= hit.second) {
+      c.lineWidth = 2;
+      c.beginPath(); c.moveTo(px(time), 24); c.lineTo(px(time), floor); c.stroke();
+    }
+
+    c.fillStyle = INK;
+    for (let v = Math.ceil(start / 10) * 10; v <= start + SPAN; v += 10) {
+      const text = String(v);
+      const half = c.measureText(text).width / 2 + 1;
+      c.textAlign = 'center';
+      c.fillText(text, Math.max(half, Math.min(W - half, px(v))), floor + 14);
+    }
+  }
+
+  const back = document.getElementById('log-back');
+  const next = document.getElementById('log-next');
+  const about = document.getElementById('log-hit');
+  const shown = () => { const start = hits[hits.length - 1].time + 6 - SPAN; return hits.filter((h) => h.time >= start); };
+
   function tell() {
+    const list = shown();
+    const i = list.indexOf(hit);
+    back.disabled = i <= 0;
+    next.disabled = i === list.length - 1;
+    const line = `Hit ${i + 1} of ${list.length}: ${wait().toFixed(1)} thousandths of a second between the flashes, then ${hit.strays.length} stray electrons.`;
+    if (about.textContent !== line) about.textContent = line;
+
     const step = clock < ARRIVE ? 0 : clock < ARRIVE + Math.min(FLASH, (wait() * SLOW) / 2) ? 1 : clock < surfaceAt() ? 2 : 3;
     steps.forEach((li, i) => li.toggleAttribute('data-now', clock < finishedAt() && i === step));
     const text = clock < finishedAt()
@@ -221,13 +358,16 @@
       last = time;
       if (clock >= finishedAt()) clock = Infinity;
       draw();
+      drawLog();
       tell();
       if (clock !== Infinity) request();
     });
   }
 
-  function send(x, y, depth) {
-    hit = { x, y, depth };
+  function send(x, y, depth) { play(addHit(x, y, depth), true); }
+  function play(which, isNew) {
+    hit = which;
+    fresh = isNew;
     started = true;
     clock = calm ? Infinity : 0;
     last = performance.now();
@@ -239,6 +379,21 @@
     send(r * Math.cos(a), r * Math.sin(a), 18 + 118 * Math.random());
   }
   document.getElementById('tank-send').addEventListener('click', sendAnywhere);
+
+  back.addEventListener('click', () => { const list = shown(); play(list[list.indexOf(hit) - 1], false); });
+  next.addEventListener('click', () => { const list = shown(); play(list[list.indexOf(hit) + 1], false); });
+  const nearest = (e) => {
+    const time = logView.start + ((e.clientX - log.getBoundingClientRect().left - logView.left) / logView.width) * SPAN;
+    const far = (h) => Math.max(h.time - time, time - h.second, 0);
+    return shown().reduce((a, b) => (far(b) < far(a) ? b : a));
+  };
+  log.addEventListener('click', (e) => { if (logView) play(nearest(e), false); });
+  log.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse' || !logView) return;
+    const h = nearest(e);
+    if (h !== near) { near = h; request(); }
+  });
+  log.addEventListener('pointerleave', () => { near = null; request(); });
 
   const turn = (dx, dy) => { yaw += dx; tilt = Math.max(6, Math.min(50, tilt + dy)); request(); };
   let grip = null;
@@ -268,11 +423,20 @@
     turn(...step);
   });
 
-  new ResizeObserver(request).observe(tank);
+  const sizes = new ResizeObserver(request);
+  sizes.observe(tank);
+  sizes.observe(log);
+  const inSight = { tank: false, log: false };
   new IntersectionObserver(([entry]) => {
-    visible = entry.isIntersecting;
+    inSight.log = entry.isIntersecting;
+    visible = inSight.tank || inSight.log;
+    request();
+  }).observe(log);
+  new IntersectionObserver(([entry]) => {
+    inSight.tank = entry.isIntersecting;
+    visible = inSight.tank || inSight.log;
     last = performance.now();
-    if (entry.intersectionRatio > 0.5 && !started) send(hit.x, hit.y, hit.depth);
+    if (entry.intersectionRatio > 0.5 && !started) play(hit, true);
     request();
   }, { threshold: [0, 0.6] }).observe(tank);
   document.fonts.ready.then(request);
