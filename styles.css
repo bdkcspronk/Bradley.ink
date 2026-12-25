@@ -48,13 +48,12 @@ h1 {
 
 #bench { display: block; width: 100%; height: auto; margin-top: 12px; user-select: none; -webkit-user-select: none; }
 #bench .axis { stroke: var(--ink); stroke-dasharray: 14 5 2 5; opacity: 0.45; }
-.ray { fill: none; stroke-width: 1; vector-effect: non-scaling-stroke; }
 #bench .lens { fill: var(--glass); stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-#bench .flint { fill: #8fd9b4; }
-/* Red is wider, so it still shows where blue lies on top of it. */
-.ray.red { stroke: #b3122e; stroke-width: 2.6; }
-.ray.blue { stroke: #1b2bb5; }
 #bench .solid { fill: var(--ink); }
+#bench .ray { fill: none; stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
+#bench .hit { fill: #fff; stroke: var(--ink); }
+#bench .bars { fill: #fff; }
+#bench text.start { text-anchor: start; }
 #bench .grab { fill: transparent; }
 #bench text { font-size: var(--label, 15px); fill: var(--ink); text-anchor: middle; }
 #bench [role="slider"] { cursor: ew-resize; touch-action: pan-y; outline: none; }
