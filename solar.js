@@ -42,6 +42,12 @@
     outer: { Sun: 165, Jupiter: 23.7, Saturn: 58.9, Uranus: 84, Neptune: 165 },
   };
 
+  // The pairs that come closest together, with the smallest distance between them (AU).
+  const tight = {
+    inner: [[0.31, 'Sun', 'Mercury'], [0.27, 'Venus', 'Earth'], [0.38, 'Earth', 'Mars'], [0.31, 'Mercury', 'Venus']],
+    outer: [[4, 'Jupiter', 'Saturn'], [4.95, 'Sun', 'Jupiter'], [8.4, 'Saturn', 'Uranus'], [9, 'Sun', 'Saturn']],
+  };
+
   function orbit(a, e, incl, node, peri, M) {
     M = (M % 360) * RAD;
     let E = M;
@@ -178,14 +184,17 @@
       for (const name in bodies) bodies[name].mesh.visible = false;
       const wanted = dots.map((d) => ({ d, entry: body(d.name) }));
       if (wanted.some(({ entry }) => entry.waiting)) return null;
-      for (const { d, entry } of wanted) {
+      // The globes are far too big for their distances, so give each its own layer of depth.
+      // They pass in front of one another in the right order, but never cut into each other.
+      wanted.sort((p, q) => p.d.z - q.d.z);
+      for (const [layer, { d, entry }] of wanted.entries()) {
         const [zero, east, pole] = d.axes.map((v) => v.map((n) => n * d.r));
         entry.mesh.visible = true;
         // The sphere's own y axis is north, and its z axis points to 90 degrees west.
         entry.mesh.matrix.set(
           zero[0], pole[0], -east[0], d.x,
           zero[1], pole[1], -east[1], -d.y,
-          zero[2], pole[2], -east[2], d.z,
+          zero[2], pole[2], -east[2], layer * 1000,
           0, 0, 0, 1,
         );
         entry.sun.set(...d.sun);
@@ -344,7 +353,11 @@
       const flat = trails.map(({ points }) => points.map(project));
       for (const [u, v] of flat.flatMap((trail) => trail.slice(Math.floor(trail.length * 0.2)))) { wide = Math.max(wide, Math.abs(u)); tall = Math.max(tall, Math.abs(v)); }
       const scale = Math.min((W / 2 - (W < 700 ? 24 : 40)) / wide, (H / 2 - 40) / tall);
-      const small = W < 700 ? 0.55 : 1;
+      // Smaller globes in a small picture, so that neighbours rarely overlap.
+      const small = Math.max(0.42, Math.min(1, ...tight[group].map(([gap, p, q]) => {
+        const room = (name) => size[name] * (name === centre ? 1.5 : 1) * (name === 'Saturn' ? 2.33 : 1);
+        return (gap * scale) / (room(p) + room(q));
+      })));
 
       ctx.clearRect(0, 0, W, H);
       ctx.save();
@@ -367,28 +380,30 @@
           sun: ray.map((s) => s / far),
         };
       });
-      const front = []; // the bits of trail that pass in front of a body
 
+      // Where trails cross, the brighter one wins, so faded ones leave no dark cuts.
+      ctx.globalCompositeOperation = 'lighten';
       trails.forEach(({ name, points, dt }, n) => {
-        const at = flat[n].map(([u, v, w]) => [u * scale, v * scale, w * scale]);
+        const at = flat[n].map(([u, v]) => [u * scale, v * scale]);
         let colour = 'hsl(45 100% 96%)';
-        const width = name === 'Sun' ? 2.8 : 1.9;
+        ctx.lineWidth = name === 'Sun' ? 2.8 : 1.9;
         for (let i = 2; i < at.length; i += 2) {
           const [a, b, c] = [at[i - 2], at[i - 1], at[i]];
           const speed = Math.hypot(points[i][0] - points[i - 2][0], points[i][1] - points[i - 2][1]) / (2 * dt) / fastest;
           const h = hue(c[0] - a[0], c[1] - a[1], c[0], c[1]);
           const s = 45 + 50 * Math.min(1, speed);
           colour = `hsl(${h} ${s}% 74%)`;
-          const strength = (i / at.length) ** 1.3;
-          const piece = [a, b, c, width];
-          stroke([...piece, fade(h, s / 100, 0.64, strength)]);
-          if (dots.some((d) => {
-            const off = Math.hypot(b[0] - d.x, b[1] + d.y);
-            return off < d.r + 2 && b[2] > d.z + Math.sqrt(Math.max(0, d.r ** 2 - off ** 2));
-          })) front.push([...piece, `hsl(${h} ${s}% 64% / ${strength})`]);
+          ctx.strokeStyle = fade(h, s / 100, 0.64, (i / at.length) ** 1.3);
+          ctx.beginPath();
+          ctx.moveTo(a[0], -a[1]);
+          ctx.lineTo(b[0], -b[1]);
+          ctx.lineTo(c[0], -c[1]);
+          ctx.stroke();
         }
         dots[n].colour = name === 'Sun' ? '#ffc21a' : colour;
       });
+
+      ctx.globalCompositeOperation = 'source-over';
 
       const sun = dots.find((d) => d.name === 'Sun');
       const shine = ctx.createRadialGradient(sun.x, sun.y, sun.r * 0.8, sun.x, sun.y, sun.r * 2.4);
@@ -401,23 +416,12 @@
       const picture = globes && globes.draw(dots, W, H, canvas.width / W);
       if (picture) ctx.drawImage(picture, -W / 2, -H / 2, W, H);
       else [...dots].sort((p, q) => p.z - q.z).forEach(marker);
-      front.forEach(stroke);
       ctx.restore();
 
       const date = new Date(Date.now() + offset);
       dateText.textContent = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
       nowButton.disabled = offset === 0;
       canvas.setAttribute('aria-label', `The solar system seen with ${centre} held still, ${dateText.textContent}. Arrow keys turn the view.`);
-    }
-
-    function stroke([a, b, c, width, colour]) {
-      ctx.lineWidth = width;
-      ctx.strokeStyle = colour;
-      ctx.beginPath();
-      ctx.moveTo(a[0], -a[1]);
-      ctx.lineTo(b[0], -b[1]);
-      ctx.lineTo(c[0], -c[1]);
-      ctx.stroke();
     }
 
     // A plain disc, for as long as the globes are loading or if the browser can't draw them.
