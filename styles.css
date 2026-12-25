@@ -126,6 +126,7 @@ details dl div { grid-template-columns: 6.5em minmax(0, 1fr); }
 .detector .row { padding-bottom: clamp(20px, 3vw, 40px); }
 .detector .row p { max-width: 62ch; }
 .row h3 + p { margin-top: 8px; }
+.detector > .row:first-child p + p { margin-top: 12px; }
 .rest > div { grid-column: -2 / -1; }
 .views { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px 40px; align-items: center; padding: 20px var(--gutter); }
 .views canvas { display: block; width: 100%; }
