@@ -104,6 +104,7 @@ article.wide { max-width: none; }
 article .covers-text { margin-top: 32px; }
 .posters.covers { margin-top: 16px; }
 figure { margin: 24px 0 0; }
+figure + figure { margin-top: 40px; }
 figure img { display: block; width: 100%; height: auto; }
 figcaption { margin-top: 10px; font-size: 16px; }
 dl { margin-top: 56px; border-top: 2px solid var(--ink); }
