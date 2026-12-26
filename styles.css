@@ -119,7 +119,7 @@ figure { margin: 24px 0 0; }
 figure + figure, .posters + figure { margin-top: 40px; }
 figure img { display: block; width: 100%; height: auto; }
 figcaption { margin-top: 10px; font-size: 16px; }
-dl { margin-top: 56px; border-top: 2px solid var(--ink); }
+dl { margin-top: 12px; border-top: 2px solid var(--ink); }
 dl div { padding: 12px 0; border-bottom: 1px solid var(--ink); }
 dt, dd { display: inline; }
 dt { font-weight: 700; }
@@ -127,7 +127,6 @@ dt::after { content: ": "; }
 
 summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
 article details { margin-top: 12px; }
-details dl { margin-top: 12px; }
 
 .detector { background: var(--emerald); border-top: 2px solid var(--ink); }
 .detector .row { padding-bottom: clamp(20px, 3vw, 40px); }
