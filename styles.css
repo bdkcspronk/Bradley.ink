@@ -10,7 +10,8 @@
   --emerald: #2fbf7a;
   --glass: #c9f2db;
   --ink: #0a1a13;
-  --gutter: max(5vw, 18px);
+  /* Everything lines up with one left and one right edge, at most 1200 px apart. */
+  --gutter: max(5vw, 18px, (100vw - 1200px) / 2);
 }
 
 * { box-sizing: border-box; min-width: 0; }
@@ -38,7 +39,7 @@ h1, h2, h3, p, dl, dd { margin: 0; }
 .hero { background: var(--emerald); padding-top: clamp(24px, 4vw, 56px); }
 h1 {
   padding: 0 var(--gutter);
-  max-width: 24em;
+  max-width: calc(20em + 2 * var(--gutter));
   font-size: clamp(32px, 4.3vw, 60px);
   font-weight: 500;
   line-height: 1.06;
@@ -48,6 +49,7 @@ h1 {
 .lead { margin-top: 20px; padding: 0 var(--gutter); max-width: calc(62ch + 2 * var(--gutter)); }
 
 #bench { display: block; width: 100%; height: auto; margin-top: 12px; user-select: none; -webkit-user-select: none; }
+@media (min-width: 701px) { .bench .demo { margin: 0 var(--gutter); } .bench .icons { right: -10px; } }
 #bench .axis { stroke: var(--ink); stroke-dasharray: 14 5 2 5; opacity: 0.45; }
 #bench .lens { fill: var(--glass); stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 #bench .solid { fill: var(--ink); }
@@ -94,21 +96,16 @@ fieldset input:focus-visible + span { outline: 3px solid currentColor; outline-o
 button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
 .note { padding: 0 var(--gutter) clamp(24px, 3vw, 40px); max-width: calc(62ch + 2 * var(--gutter)); font-size: 16px; }
 
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
-  gap: 20px 32px;
-  padding: clamp(48px, 7vw, 104px) var(--gutter);
-}
+.row { padding: clamp(48px, 6vw, 88px) var(--gutter); }
+.chapter { margin-bottom: 36px; }
+footer h2 { margin-bottom: 20px; }
 h2 { font-size: clamp(30px, 3.4vw, 46px); font-weight: 500; line-height: 1.05; letter-spacing: -0.02em; }
 h3 { font-size: clamp(22px, 2vw, 27px); font-weight: 700; line-height: 1.2; letter-spacing: -0.01em; }
-article { max-width: 62ch; }
 article + article { margin-top: 38px; }
-.wide > p { max-width: 62ch; }
-.chapter p { margin-top: 12px; max-width: 24em; }
+article > p, figcaption { max-width: 62ch; }
+.chapter p { margin-top: 12px; max-width: 62ch; }
 .ruled { border-top: 2px solid var(--ink); }
 article p { margin-top: 8px; }
-article.wide { max-width: none; }
 .posters { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 24px 0 0; padding: 0; list-style: none; }
 .posters a, .posters img { display: block; width: 100%; height: auto; }
 @media (max-width: 700px) { .posters { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } .covers { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -119,37 +116,38 @@ figure + figure, .posters + figure { margin-top: 40px; }
 figure img { display: block; width: 100%; height: auto; }
 figcaption { margin-top: 10px; font-size: 16px; }
 dl { margin-top: 56px; border-top: 2px solid var(--ink); }
-dl div { display: grid; grid-template-columns: 5em minmax(0, 1fr); padding: 12px 0; border-bottom: 1px solid var(--ink); }
+dl div { padding: 12px 0; border-bottom: 1px solid var(--ink); }
+dt, dd { display: inline; }
 dt { font-weight: 700; }
+dt::after { content: ": "; }
 
 summary { cursor: pointer; font-weight: 700; padding: 4px 0; }
 article details { margin-top: 12px; }
 details dl { margin-top: 12px; }
-details dl div { grid-template-columns: 6.5em minmax(0, 1fr); }
 
 .detector { background: var(--emerald); border-top: 2px solid var(--ink); }
 .detector .row { padding-bottom: clamp(20px, 3vw, 40px); }
 .detector .row p { max-width: 62ch; }
 .row h3 + p { margin-top: 8px; }
 .detector > .row:first-child p + p { margin-top: 12px; }
-.rest > div { grid-column: -2 / -1; }
-.views { display: grid; grid-template: "ask title" auto "tank log" auto "steps steps" auto "outcome viewer" auto / minmax(0, 1fr) minmax(0, 1fr); gap: 16px 40px; padding: 20px var(--gutter); }
+.views { display: grid; grid-template: "ask title title" auto "tank log log" auto "steps steps steps" auto "outcome outcome outcome" auto "viewer viewer viewer" auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); gap: 16px; padding: 20px var(--gutter); }
+.outcome, .viewer { max-width: 62ch; }
 .views #log-title { grid-area: title; }
 .views > .ask { margin: 0; align-self: end; }
 .outcome { grid-area: outcome; }
 .viewer { grid-area: viewer; }
 .views canvas { display: block; width: 100%; }
-#tank { grid-area: tank; height: 560px; cursor: pointer; }
+#tank { grid-area: tank; height: 500px; cursor: pointer; }
 .views .ask { grid-area: ask; font-size: clamp(24px, 2.3vw, 32px); line-height: 1.15; font-weight: 700; letter-spacing: -0.015em; }
-#tank-steps { grid-area: steps; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0 12px; margin: 0 -8px; padding: 0; list-style-position: inside; }
-#tank-steps li { padding: 5px 8px; }
+#tank-steps { grid-area: steps; margin: 0 -8px; padding: 0; list-style-position: inside; }
+#tank-steps li { padding: 4px 8px; }
 #tank-steps li::marker { font-weight: 700; }
 #tank-steps li[data-now] { background: #fff; }
-#tank-result { margin: 12px 0 4px; font-weight: 700; min-height: 3em; }
+#tank-result { margin: 12px 0 4px; font-weight: 700; min-height: 1.5em; }
 
 .log { grid-area: log; padding: 20px 24px 12px; background: var(--ink); color: #fff; }
 .log :focus-visible { outline-color: var(--emerald); }
-#log { display: block; width: 100%; height: 420px; cursor: pointer; }
+#log { display: block; width: 100%; height: 384px; cursor: pointer; }
 .unit { font-size: 15px; }
 .step { display: flex; flex-wrap: wrap; align-items: center; gap: 0 28px; margin-top: 8px; }
 #log-hit { font-weight: 700; min-height: 1.5em; }
@@ -163,7 +161,7 @@ details dl div { grid-template-columns: 6.5em minmax(0, 1fr); }
 #sky { display: block; width: 100%; height: clamp(400px, 62vw, 780px); cursor: grab; }
 .controls .wide { flex-basis: 100%; }
 #sky-date { margin-right: 8px; white-space: nowrap; }
-.orbits .demo { overflow: hidden; }
+.orbits .demo { margin-top: 40px; overflow: hidden; }
 #sky-centre { position: absolute; top: 8px; left: var(--gutter); font-weight: 700; pointer-events: none; }
 #sky-hint { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
 #sky-hint.ready.seen { visibility: visible; }
@@ -195,13 +193,13 @@ footer p { font-size: clamp(24px, 2.8vw, 38px); line-height: 1.2; letter-spacing
 @media (max-width: 950px) {
   .views { grid-template: "steps" auto "ask" auto "tank" auto "title" auto "log" auto "outcome" auto "viewer" auto / minmax(0, 1fr); gap: 12px; }
   #tank { height: 340px; }
-  #tank-steps { display: block; margin: 0 0 8px; padding-left: 1.3em; list-style-position: outside; }
+  #tank-result { min-height: 3em; }
   #log { height: 380px; }
   .log { margin: 0 calc(-1 * var(--gutter)); padding: 16px var(--gutter) 12px; }
 }
 @media (max-width: 700px) {
   body { font-size: 17px; }
-  .row { grid-template-columns: minmax(0, 1fr); }
+  .chapter { margin-bottom: 24px; }
   .controls fieldset { flex-basis: 100%; }
   .orbits .controls { column-gap: 20px; }
 }
