@@ -167,6 +167,11 @@ details dl { margin-top: 12px; }
 #sky-date { margin-right: 8px; white-space: nowrap; }
 .orbits .demo { margin-top: 40px; overflow: hidden; }
 #sky-centre { position: absolute; top: 8px; left: var(--left); font-weight: 700; pointer-events: none; }
+@media (min-width: 701px) {
+  .orbits .demo { margin: 40px var(--gutter) 0 var(--left); overflow: clip; overflow-clip-margin: 14px; }
+  .orbits .icons { right: -10px; }
+  #sky-centre { left: 0; }
+}
 #sky-hint { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
 #sky-hint.ready.seen { visibility: visible; }
 #sky-hint i { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; border: 2px solid #fff; border-radius: 50%; opacity: 0; animation: ring 3.6s 0.8s 5; }
