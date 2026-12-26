@@ -27,9 +27,9 @@
   };
 
   // Mean radius (km). At one scale the Sun would hide everything or the planets would vanish, so
-  // a low power of it is drawn: the order is right, and equal ratios stay equal.
+  // the square root is drawn, as for the distances.
   const radius = { Sun: 695700, Mercury: 2440, Venus: 6052, Earth: 6371, Mars: 3390, Ceres: 470, Jupiter: 69911, Saturn: 58232, Uranus: 25362, Neptune: 24622 };
-  const size = (name) => (radius[name] / radius.Sun) ** 0.15; // the Sun is 1
+  const size = (name) => Math.sqrt(radius[name] / radius.Sun); // the Sun is 1
   // The members of each group, with the years of trail to draw when that one is the centre.
   const groups = {
     inner: { Sun: 4.6, Mercury: 1.2, Venus: 2, Earth: 2, Mars: 3.76, Ceres: 4.6 },
@@ -191,26 +191,22 @@
       }).join(' ')})`;
     }
 
-    // The size of the Sun, compared with the distances, at which two bodies would just touch at
-    // their closest until the clock stops in 2050. One size for all that time, so that nothing
-    // grows or shrinks while it runs. Depth counts too: a body may pass in front of another,
-    // just not through it.
-    const touching = {};
-    function largestSun(names) {
+    // How close every pair gets, at the closest until the clock stops in 2050. That sets one size
+    // for all that time, so that nothing grows or shrinks while it runs. Depth counts too: a body
+    // may pass in front of another, just not through it.
+    const closest = {};
+    function closestPairs(names) {
       const key = [group, centre, root].join();
-      if (touching[key]) return touching[key];
-      let least = Infinity;
+      if (closest[key]) return closest[key];
+      const pairs = names.flatMap((p, i) => names.slice(0, i).map((q, j) => ({ i, j, gap: Infinity, big: Math.max(size(p), size(q)), little: Math.min(size(p), size(q)) })));
       const step = (group === 'inner' ? 3 : 20) * DAY;
       for (let t = Math.min(Date.now(), LATEST - step); t <= LATEST; t += step) {
         const places = names.map((name) => spread(from(name, t)));
-        for (let i = 0; i < names.length; i++) {
-          for (let j = 0; j < i; j++) {
-            const gap = Math.hypot(...places[i].map((v, k) => v - places[j][k]));
-            least = Math.min(least, gap / (size(names[i]) + size(names[j])));
-          }
+        for (const pair of pairs) {
+          pair.gap = Math.min(pair.gap, Math.hypot(...places[pair.i].map((v, k) => v - places[pair.j][k])));
         }
       }
-      return touching[key] = 0.96 * least;
+      return closest[key] = pairs;
     }
 
     // A place in the space of the picture, where the square root shortens every distance.
@@ -259,10 +255,16 @@
       ctx.save();
       ctx.translate(W / 2, H / 2);
       ctx.lineCap = 'round';
-      // The Sun's radius (px). The frame leaves about 24 px beyond the furthest orbit.
+      // The Sun's radius (px): as large as it can be without two bodies ever touching. Nothing gets
+      // smaller than a visible dot. The frame leaves about 24 px beyond the furthest orbit.
       const names = trails.map((trail) => trail.name);
+      const dot = W < 700 ? 2.4 : 3.5;
       const outer = Math.max(...names.filter((name) => name !== 'Sun').map(size));
-      const sunRadius = Math.min(largestSun(names) * scale, 0.08 * Math.min(W, H), 22 / outer);
+      const sunRadius = Math.min(0.08 * Math.min(W, H), 22 / outer, ...closestPairs(names).map(({ gap, big, little }) => {
+        const room = 0.96 * gap * scale;
+        const both = room / (big + little);
+        return both * little < dot ? (room - dot) / big : both;
+      }));
       dots = trails.map(({ name, head }) => {
         const here = rotate(head);
         const [u, v] = name === centre ? [0, 0] : flatten(here);
@@ -271,7 +273,7 @@
           x: u * scale,
           y: -v * scale,
           z: here[2],
-          r: sunRadius * size(name),
+          r: Math.max(dot, sunRadius * size(name)),
         };
       });
 
