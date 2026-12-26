@@ -12,16 +12,16 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=90eee672d1" />
+    <link rel="stylesheet" href="styles.css?v=9ad18d1e7e" />
   </head>
   <body>
     <header class="top">
       <nav aria-label="Main">
         <a class="name" href="#top">Bradley</a>
         <div>
+          <a href="#design">Design</a>
           <a href="#understand">Understand</a>
           <a href="#build">Build</a>
-          <a href="#design">Design</a>
           <a href="#explain">Explain</a>
           <a href="#contact">Contact</a>
         </div>
@@ -31,7 +31,7 @@
     <main id="top">
       <section class="hero">
         <h1>I help scientists show their work, with figures, 3D renders and simulations.</h1>
-        <p class="lead">I study theoretical physics and have used Blender since 2007. You can explain your research to me as it is. I make sure I understand it, build what’s needed to show it, and design it so that others understand it too. <a href="#contact">Tell me about your project</a>, or go straight to <a href="#design">the figures I make for scientists</a>.</p>
+        <p class="lead">I study theoretical physics and have used Blender since 2007. You can explain your research to me as it is. I make sure I understand it, build what’s needed to show it, and design it so that others understand it too. <a href="#contact">Tell me about your project</a>.</p>
 
         <div class="bench">
           <div class="demo">
@@ -50,6 +50,44 @@
             </fieldset>
           </div>
           <p class="note">Drag the lamp, the lens or the screen. The bars show how much light lands on each part of the screen. Every ray is traced with Snell’s law at 546&nbsp;nm, the green light of a mercury lamp, to match the page.</p>
+        </div>
+      </section>
+
+      <section id="design" class="row">
+        <div class="chapter">
+          <h2>Design</h2>
+          <p>A figure should be correct, but also clear and good to look at.</p>
+        </div>
+        <div>
+          <article>
+            <h3>Freelance scientific visualisation</h3>
+            <p>This is what you can hire me for: 3D models and renders, vector diagrams, page layouts and covers. I make figures for scientists, and I made the cover of a PhD thesis. The aim is always that someone outside the field can read them too.</p>
+            <figure>
+              <img src="assets/figure-1200.webp" srcset="assets/figure-1200.webp 1200w, assets/figure-2400.webp 2400w" sizes="(max-width: 700px) 92vw, 1200px" width="2400" height="995" loading="lazy" alt="3D illustration of a layered crystal on a silicon chip, thick on the left and thin on the right. On each part lie two platinum strips, one wired to a current source and one to a voltmeter, with a red wave going from one to the other through the crystal" />
+              <figcaption>Made in Blender for a researcher who studies how energy moves through a thin crystal. The figure combines two of the setups: on the left the crystal is several layers thick, on the right only a few atoms. A current through one platinum strip sends energy into the crystal, drawn as a red wave, and the next strip picks it up as a voltage. It began with a rough sketch and a list of eight wishes. The researcher chose the look, and I turned it into this figure over several rounds.</figcaption>
+            </figure>
+            <figure>
+              <img src="assets/diffraction-parts-1200.webp" srcset="assets/diffraction-parts-1200.webp 1200w, assets/diffraction-parts-2600.webp 2600w" sizes="(max-width: 700px) 92vw, 1200px" width="2600" height="1059" loading="lazy" alt="An optical setup seen at an angle: a laser, two lenses, a small plate with a narrow line in it, and a detector on a rail" />
+              <img src="assets/diffraction-1200.webp" srcset="assets/diffraction-1200.webp 1200w, assets/diffraction-1405.webp 1405w" sizes="(max-width: 700px) 92vw, 1200px" width="1405" height="634" loading="lazy" alt="The same setup from the side, on five stands, labelled a to e: a laser, two lenses, a thin upright object and a detector, with red curves showing the shape of the beam" />
+              <figcaption>I learned to make scientific figures by making them for my own lab reports. These two are from my second year, and show a setup for measuring Fresnel diffraction. The first shows the parts. The second shows what happens to the light: the red curves are its brightness across the beam, before and after it passes the object at (d).</figcaption>
+            </figure>
+            <figure>
+              <img src="assets/thesis-1200.webp" srcset="assets/thesis-1200.webp 1200w, assets/thesis-2400.webp 2400w" sizes="(max-width: 700px) 92vw, 1200px" width="2400" height="1692" loading="lazy" alt="Thesis cover, back and front: two glossy snails on a black mirror, with shells that spiral in opposite directions" />
+              <figcaption>Cover for a PhD thesis on chiral crystals, made together with the author: the snails were his idea. Chiral things come in a left-handed and a right-handed version, like these two shells.</figcaption>
+            </figure>
+          </article>
+          <article>
+            <h3>How I use AI</h3>
+            <p>I don’t use AI to create or edit visuals: the ideas, designs and 3D models are my own. I do use it to write code faster, and sometimes for a small step like setting up the lights for a render. I studied physics and have been programming for years, so I check the results myself and can tell when something is wrong or unphysical.</p>
+            <p>I can also do your project without any AI. That takes longer and therefore costs more, but only for the extra time. We would discuss it first.</p>
+          </article>
+          <article>
+            <h3>What I design with</h3>
+            <dl>
+              <div><dt>3D</dt><dd>Blender, including geometry nodes and custom shaders</dd></div>
+              <div><dt>2D</dt><dd>Illustrator, InDesign, Inkscape, Affinity</dd></div>
+            </dl>
+          </article>
         </div>
       </section>
 
@@ -145,44 +183,6 @@
             <dl>
               <div><dt>Expertise</dt><dd>Python (also for machine learning), OpenGL, Mathematica</dd></div>
               <div><dt>Also familiar with</dt><dd>JavaScript, C/C++, HTML, CSS</dd></div>
-            </dl>
-          </article>
-        </div>
-      </section>
-
-      <section id="design" class="row ruled">
-        <div class="chapter">
-          <h2>Design</h2>
-          <p>A figure should be correct, but also clear and good to look at.</p>
-        </div>
-        <div>
-          <article>
-            <h3>Freelance scientific visualisation</h3>
-            <p>This is what you can hire me for: 3D models and renders, vector diagrams, page layouts and covers. I make figures for scientists, and I made the cover of a PhD thesis. The aim is always that someone outside the field can read them too.</p>
-            <figure>
-              <img src="assets/figure-1200.webp" srcset="assets/figure-1200.webp 1200w, assets/figure-2400.webp 2400w" sizes="(max-width: 700px) 92vw, 1200px" width="2400" height="995" loading="lazy" alt="3D illustration of a layered crystal on a silicon chip, thick on the left and thin on the right. On each part lie two platinum strips, one wired to a current source and one to a voltmeter, with a red wave going from one to the other through the crystal" />
-              <figcaption>Made in Blender for a researcher who studies how energy moves through a thin crystal. The figure combines two of the setups: on the left the crystal is several layers thick, on the right only a few atoms. A current through one platinum strip sends energy into the crystal, drawn as a red wave, and the next strip picks it up as a voltage. It began with a rough sketch and a list of eight wishes. The researcher chose the look, and I turned it into this figure over several rounds.</figcaption>
-            </figure>
-            <figure>
-              <img src="assets/diffraction-parts-1200.webp" srcset="assets/diffraction-parts-1200.webp 1200w, assets/diffraction-parts-2600.webp 2600w" sizes="(max-width: 700px) 92vw, 1200px" width="2600" height="1059" loading="lazy" alt="An optical setup seen at an angle: a laser, two lenses, a small plate with a narrow line in it, and a detector on a rail" />
-              <img src="assets/diffraction-1200.webp" srcset="assets/diffraction-1200.webp 1200w, assets/diffraction-1405.webp 1405w" sizes="(max-width: 700px) 92vw, 1200px" width="1405" height="634" loading="lazy" alt="The same setup from the side, on five stands, labelled a to e: a laser, two lenses, a thin upright object and a detector, with red curves showing the shape of the beam" />
-              <figcaption>I learned to make scientific figures by making them for my own lab reports. These two are from my second year, and show a setup for measuring Fresnel diffraction. The first shows the parts. The second shows what happens to the light: the red curves are its brightness across the beam, before and after it passes the object at (d).</figcaption>
-            </figure>
-            <figure>
-              <img src="assets/thesis-1200.webp" srcset="assets/thesis-1200.webp 1200w, assets/thesis-2400.webp 2400w" sizes="(max-width: 700px) 92vw, 1200px" width="2400" height="1692" loading="lazy" alt="Thesis cover, back and front: two glossy snails on a black mirror, with shells that spiral in opposite directions" />
-              <figcaption>Cover for a PhD thesis on chiral crystals, made together with the author: the snails were his idea. Chiral things come in a left-handed and a right-handed version, like these two shells.</figcaption>
-            </figure>
-          </article>
-          <article>
-            <h3>How I use AI</h3>
-            <p>I don’t use AI to create or edit visuals: the ideas, designs and 3D models are my own. I do use it to write code faster, and sometimes for a small step like setting up the lights for a render. I studied physics and have been programming for years, so I check the results myself and can tell when something is wrong or unphysical.</p>
-            <p>I can also do your project without any AI. That takes longer and therefore costs more, but only for the extra time. We would discuss it first.</p>
-          </article>
-          <article>
-            <h3>What I design with</h3>
-            <dl>
-              <div><dt>3D</dt><dd>Blender, including geometry nodes and custom shaders</dd></div>
-              <div><dt>2D</dt><dd>Illustrator, InDesign, Inkscape, Affinity</dd></div>
             </dl>
           </article>
         </div>
