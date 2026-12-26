@@ -27,9 +27,9 @@
   };
 
   // Mean radius (km). At one scale the Sun would hide everything or the planets would vanish, so
-  // the square root is drawn, as for the distances.
+  // the sizes are logarithmic, counted from 100 km: every step of ten times larger adds as much.
   const radius = { Sun: 695700, Mercury: 2440, Venus: 6052, Earth: 6371, Mars: 3390, Ceres: 470, Jupiter: 69911, Saturn: 58232, Uranus: 25362, Neptune: 24622 };
-  const size = (name) => Math.sqrt(radius[name] / radius.Sun); // the Sun is 1
+  const size = (name) => Math.log(radius[name] / 100) / Math.log(radius.Sun / 100); // the Sun is 1
   // The members of each group, with the years of trail to draw when that one is the centre.
   const groups = {
     inner: { Sun: 4.6, Mercury: 1.2, Venus: 2, Earth: 2, Mars: 3.76, Ceres: 4.6 },
