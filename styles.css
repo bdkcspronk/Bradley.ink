@@ -53,6 +53,7 @@ h1 {
   text-wrap: balance;
 }
 .lead { margin-top: 20px; padding: 0 var(--gutter) 0 var(--left); max-width: calc(62ch + var(--left) + var(--gutter)); }
+.lead + .lead { margin-top: 12px; }
 
 #bench { display: block; width: 100%; height: auto; margin-top: 12px; user-select: none; -webkit-user-select: none; }
 @media (min-width: 701px) { .bench .demo { margin: 0 var(--gutter) 0 var(--left); } .bench .icons { right: -10px; } }
