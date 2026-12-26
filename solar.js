@@ -318,7 +318,7 @@
             const [p, q] = [turnedPoints[k - 1], turnedPoints[k]];
             const speed = Math.hypot(...points[k].map((x, j) => x - points[k - 1][j])) / (step / DAY) / fastest;
             const h = hue(q[0] - p[0], q[1] - p[1], q[0], q[1]);
-            const s = 45 + 50 * Math.min(1, speed);
+            const s = 8 + 92 * Math.min(1, speed); // slow is nearly grey, fast is vivid
             const age = (trails.end - (first + at) * step) / trails.span;
             if (name !== 'Sun') dots[n].colour = `hsl(${h} ${s}% 74%)`;
             ctx.strokeStyle = fade(h, s / 100, 0.64, Math.max(0, Math.min(1, 1 - age)) ** 1.3);
