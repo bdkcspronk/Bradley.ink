@@ -515,6 +515,8 @@
       if (Math.min(box.bottom, screen) - Math.max(box.top, 0) < 0.6 * most) return;
       if (box.bottom > screen && box.height < screen) return;
       const ends = [...steps].map((li) => li.getBoundingClientRect().bottom);
+      // Three steps are enough when the tank and all of them don't fit on the screen together.
+      if (ends[4] - box.top > screen) ends.length = 3;
       if (ends.some((end) => end > screen && end - box.bottom <= screen - most)) return;
       play(hit);
     }
