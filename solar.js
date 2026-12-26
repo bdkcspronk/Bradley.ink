@@ -404,7 +404,9 @@
     function setRunning(on) {
       running = on;
       last = performance.now();
-      runButton.textContent = on ? 'Pause' : 'Run time';
+      runButton.classList.toggle('running', on);
+      runButton.title = on ? 'Pause' : 'Play';
+      runButton.setAttribute('aria-label', runButton.title);
       request();
     }
 

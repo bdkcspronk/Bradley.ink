@@ -83,8 +83,14 @@ fieldset span { display: block; padding: 8px 0; border-bottom: 3px solid transpa
 fieldset label:hover span { border-color: color-mix(in srgb, currentColor 35%, transparent); }
 fieldset input:checked + span { border-color: currentColor; font-weight: 700; }
 fieldset input:focus-visible + span { outline: 3px solid currentColor; outline-offset: 2px; }
-#reset { margin-left: auto; }
-.readout { margin-left: auto; font-variant-numeric: tabular-nums; }
+.demo { position: relative; }
+.icons { position: absolute; right: calc(var(--gutter) - 10px); bottom: 8px; display: flex; align-items: center; pointer-events: none; }
+.icons button { width: 44px; height: 44px; padding: 10px; pointer-events: auto; }
+.icons svg { display: block; width: 24px; height: 24px; fill: currentColor; }
+.icons .line { fill: none; stroke: currentColor; stroke-width: 2.4; }
+.pause, .running .play { display: none; }
+.running .pause { display: inline; }
+.readout { font-variant-numeric: tabular-nums; }
 button { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 0.18em; cursor: pointer; }
 .note { padding: 0 var(--gutter) clamp(24px, 3vw, 40px); max-width: calc(62ch + 2 * var(--gutter)); font-size: 16px; }
 
@@ -156,8 +162,7 @@ details dl div { grid-template-columns: 6.5em minmax(0, 1fr); }
 .hold { margin-right: -8px; }
 .pair { display: flex; flex-basis: 100%; align-items: center; gap: 0 20px; }
 .controls .pair fieldset { flex-basis: auto; }
-#sky-date { flex: 0 0 auto; width: 8.6em; margin-left: auto; text-align: right; white-space: nowrap; }
-#sky-run { min-width: 4em; text-align: right; }
+#sky-date { margin-right: 8px; white-space: nowrap; }
 #sky:active { cursor: grabbing; }
 #sky:focus-visible { outline-offset: -4px; }
 button:disabled { opacity: 0.45; cursor: default; text-decoration: none; }
@@ -169,7 +174,6 @@ footer p { font-size: clamp(24px, 2.8vw, 38px); line-height: 1.2; letter-spacing
 @media (max-width: 700px) {
   body { font-size: 17px; }
   .row { grid-template-columns: minmax(0, 1fr); }
-  .readout { margin-left: 0; flex: 1 1 auto; }
   .views { grid-template-columns: minmax(0, 1fr); }
   .controls fieldset { flex-basis: 100%; }
   .orbits .controls { column-gap: 20px; }

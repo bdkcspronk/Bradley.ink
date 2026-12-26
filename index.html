@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=a9571ccfb8" />
+    <link rel="stylesheet" href="styles.css?v=7ef0b70eb0" />
   </head>
   <body>
     <header class="top">
@@ -34,7 +34,12 @@
         <p class="lead">I study theoretical physics and have used Blender since 2007. You can explain your research to me as it is. I make sure I understand it, build what’s needed to show it, and design it so that others understand it too. <a href="#contact">Tell me about your project</a>, or go straight to <a href="#design">the figures I make for scientists</a>.</p>
 
         <div class="bench">
-          <svg id="bench" role="group" aria-label="Interactive optical bench: a lamp sends rays through glass lenses onto a screen"></svg>
+          <div class="demo">
+            <svg id="bench" role="group" aria-label="Interactive optical bench: a lamp sends rays through glass lenses onto a screen"></svg>
+            <div class="icons">
+              <button type="button" id="reset" aria-label="Reset" title="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M5.6 7.2A8 8 0 1 1 4 12" /><path d="M3.2 3.4v6.4h6.4z" /></svg></button>
+            </div>
+          </div>
           <div class="controls">
             <fieldset>
               <legend>Lens material</legend>
@@ -43,7 +48,6 @@
               <label><input type="radio" name="glass" value="1.7343" /><span>Flint glass</span></label>
               <label><input type="radio" name="glass" value="2.4237" /><span>Diamond</span></label>
             </fieldset>
-            <button type="button" id="reset">Reset</button>
           </div>
           <p class="note">Drag the lamp, the lens or the screen. The bars show how much light lands on each part of the screen. Every ray is traced with Snell’s law at 546&nbsp;nm, the green light of a mercury lamp, to match the page.</p>
         </div>
@@ -228,7 +232,14 @@
             </article>
           </div>
         </div>
-        <canvas id="sky" tabindex="0" role="img" aria-label="The solar system seen with Earth held still"></canvas>
+        <div class="demo">
+          <canvas id="sky" tabindex="0" role="img" aria-label="The solar system seen with Earth held still"></canvas>
+          <div class="icons">
+            <p class="readout" id="sky-date"></p>
+            <button type="button" id="sky-run" aria-label="Play" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M7 4v16l13-8z" /><path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg></button>
+            <button type="button" id="sky-now" aria-label="Back to today" title="Back to today" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M5.6 7.2A8 8 0 1 1 4 12" /><path d="M3.2 3.4v6.4h6.4z" /></svg></button>
+          </div>
+        </div>
         <div class="controls">
           <fieldset class="wide">
             <legend>Which planets</legend>
@@ -245,9 +256,6 @@
           </div>
           <p class="hold">Hold still:</p>
           <fieldset id="centres"><legend>Body at the centre</legend></fieldset>
-          <p class="readout" id="sky-date"></p>
-          <button type="button" id="sky-run">Run time</button>
-          <button type="button" id="sky-now" disabled>Today</button>
         </div>
         <p class="note">Drag to turn the view<span class="touch-only"> (hold briefly first to tilt it)</span>, or tap a body to hold it still. The colour shows the direction of motion: the stronger the colour, the faster, and nearly white is slow. The square root pulls far bodies in, and bends the orbits when you look along their plane. The sizes of the Sun and planets are on a logarithmic scale, because next to the real Sun most planets would be too small to see. The demo uses simplified orbits.</p>
         <details class="note">
@@ -293,6 +301,6 @@
     <script src="drag.js?v=6a12c07b97"></script>
     <script src="script.js?v=55a83e9093"></script>
     <script src="detector.js?v=71182227fb"></script>
-    <script src="solar.js?v=6a4ac3f546"></script>
+    <script src="solar.js?v=083f9b838c"></script>
   </body>
 </html>
