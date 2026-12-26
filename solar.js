@@ -318,15 +318,17 @@
             const [p, q] = [turnedPoints[k - 1], turnedPoints[k]];
             const speed = Math.hypot(...points[k].map((x, j) => x - points[k - 1][j])) / (step / DAY) / fastest;
             const h = hue(q[0] - p[0], q[1] - p[1], q[0], q[1]);
-            const s = 8 + 92 * Math.min(1, speed); // slow is nearly grey, fast is vivid
+            // Saturation as in the original (HSV at full value): from white when slow to a pure
+            // colour at the highest speed. In HSL that is a lightness from 100% down to 50%.
+            const l = 1 - Math.min(1, speed) / 2;
             const age = (trails.end - (first + at) * step) / trails.span;
-            if (name !== 'Sun') dots[n].colour = `hsl(${h} ${s}% 74%)`;
-            ctx.strokeStyle = fade(h, s / 100, 0.64, Math.max(0, Math.min(1, 1 - age)) ** 1.3);
+            if (name !== 'Sun') dots[n].colour = `hsl(${h} 100% ${l * 100}%)`;
+            ctx.strokeStyle = fade(h, 1, l, Math.max(0, Math.min(1, 1 - age)) ** 1.3);
             ctx.beginPath();
             ctx.moveTo(...middle(i - 1));
             over = null;
             if (name !== 'Sun' && q[2] > sun.z && Math.hypot(line[i][1] * scale - sun.x, -line[i][2] * scale - sun.y) < sun.r * 2.5) {
-              over = { path: new Path2D(), colour: `hsl(${h} ${s}% 64% / ${Math.max(0, Math.min(1, 1 - age)) ** 1.3})` };
+              over = { path: new Path2D(), colour: `hsl(${h} 100% ${l * 100}% / ${Math.max(0, Math.min(1, 1 - age)) ** 1.3})` };
               over.path.moveTo(...middle(i - 1));
               passing.push(over);
             }
