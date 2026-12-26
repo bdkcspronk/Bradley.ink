@@ -311,7 +311,7 @@
     const picked = hits.includes(hit) ? hit : null;
     const time = clock === Infinity || clock < ARRIVE ? NaN : hit.time + toDetector(clock);
 
-    const laneTop = 122, lane = (H - 34 - laneTop) / 5;
+    const laneTop = 100, lane = (H - 34 - laneTop) / 5;
     const floor = H - 34;
     // The chosen hit, and the one under the mouse
     for (const [h, color] of [[near, 'rgb(255 255 255 / 0.1)'], [picked, 'rgb(255 255 255 / 0.2)']]) {
@@ -331,7 +331,7 @@
     ];
 
     // How many signals over time, in finer steps where there is room
-    const fine = W > 700 ? 4 : 1; // bars per thousandth of a second
+    const fine = W > 450 ? 2 : 1; // bars per thousandth of a second
     const gap = fine > 1 ? 0.5 : 1;
     const bins = Array.from({ length: SPAN * fine }, () => [0, 0, 0, 0, 0]);
     rows.forEach((row, i) => { for (const [at] of row.marks) bins[Math.min(SPAN * fine - 1, Math.floor(at * fine))][i] += 1; });
@@ -342,7 +342,7 @@
     c.fillText('Number of signals', left, 11);
     c.textAlign = 'right';
     c.fillText(`up to ${busiest}`, right, 11);
-    const base = 104, tall = 72;
+    const base = 90, tall = 62;
     bins.forEach((counts, bin) => {
       let y = base;
       for (const i of [4, 3, 2, 1, 0]) {
@@ -358,12 +358,12 @@
     // One row for every type of signal
     rows.forEach(({ name, color, marks, width }, i) => {
       const y = laneTop + lane * (i + 1);
-      const room = lane - 34;
+      const room = lane - 25;
       c.fillStyle = '#fff';
       c.textAlign = 'left';
-      c.fillText(name, left, y - lane + 19);
+      c.fillText(name, left, y - lane + 14);
       c.textAlign = 'right';
-      c.fillText(String(marks.length), right, y - lane + 19);
+      c.fillText(String(marks.length), right, y - lane + 14);
       c.strokeStyle = '#fff';
       c.lineWidth = 1;
       c.globalAlpha = 0.45;
@@ -513,6 +513,7 @@
       const most = 0.6 * Math.min(box.height, screen);
       // A bit less will do here, so that a quick scroll doesn't skip past the right moment.
       if (Math.min(box.bottom, screen) - Math.max(box.top, 0) < 0.6 * most) return;
+      if (box.bottom > screen && box.height < screen) return;
       const ends = [...steps].map((li) => li.getBoundingClientRect().bottom);
       if (ends.some((end) => end > screen && end - box.bottom <= screen - most)) return;
       play(hit);

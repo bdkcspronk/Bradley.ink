@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=7ef0b70eb0" />
+    <link rel="stylesheet" href="styles.css?v=db673d143e" />
   </head>
   <body>
     <header class="top">
@@ -66,35 +66,31 @@
           </div>
         </div>
         <div class="views">
+          <ol id="tank-steps">
+            <li><strong>Bump.</strong> A particle hits a xenon atom.</li>
+            <li><strong>First flash.</strong> The bump gives off a tiny flash of light and knocks some electrons loose.</li>
+            <li><strong>The wait.</strong> An electric field pulls the electrons up to the surface.</li>
+            <li><strong>Second flash.</strong> They light up at the top. The sensors that glow brightest are right above the hit.</li>
+            <li><strong>Afterglow.</strong> Both flashes free extra electrons all through the tank. Long after that, delayed ones still pop up at the surface.</li>
+          </ol>
+          <p class="ask">Tap anywhere in the tank to make a particle hit there.</p>
           <canvas id="tank" tabindex="0" role="img" aria-label="A see-through tank of liquid xenon. Press Enter to send in a particle, or use the arrow keys to turn the tank."></canvas>
-          <div>
-            <p class="ask">Tap anywhere in the tank to make a particle hit there.</p>
-            <ol id="tank-steps">
-              <li><strong>Bump.</strong> A particle hits a xenon atom.</li>
-              <li><strong>First flash.</strong> The bump gives off a tiny flash of light and knocks some electrons loose.</li>
-              <li><strong>The wait.</strong> An electric field pulls the electrons up to the surface.</li>
-              <li><strong>Second flash.</strong> They light up at the top. The sensors that glow brightest are right above the hit.</li>
-              <li><strong>Afterglow.</strong> Both flashes free extra electrons all through the tank. Long after that, delayed ones still pop up at the surface.</li>
-            </ol>
+          <h3 class="ask" id="log-title">What else happened around it?</h3>
+          <div class="log">
+            <canvas id="log" role="img" aria-label="Timeline with three simulated hits. A bar chart counts the signals over time. Below it there is one row each for the first flash, the electrons freed by it, the second flash, the electrons freed by it, and the delayed electrons. Use the buttons below to step from hit to hit."></canvas>
+            <p class="unit">Time in thousandths of a second</p>
+            <div class="step">
+              <button type="button" id="log-back">Previous hit</button>
+              <button type="button" id="log-next">Next hit</button>
+              <p id="log-hit"></p>
+            </div>
+          </div>
+          <div class="outcome">
             <p>It works like lightning and thunder: the longer the wait between the two, the further away it was.</p>
             <p id="tank-result" aria-live="polite"></p>
             <button type="button" id="tank-send">Send another particle</button>
           </div>
-        </div>
-        <div class="row log-text">
-          <h3>What else happened around it?</h3>
-          <div>
-            <p>For my project I made an event viewer that puts every signal on a timeline, sorted by type, so you see at once what came before and after. This is a small version of it. Tap a hit to play it in the tank.</p>
-          </div>
-        </div>
-        <div class="log">
-          <canvas id="log" role="img" aria-label="Timeline with three simulated hits. A bar chart counts the signals over time. Below it there is one row each for the first flash, the electrons freed by it, the second flash, the electrons freed by it, and the delayed electrons. Use the buttons below to step from hit to hit."></canvas>
-          <p class="unit">Time in thousandths of a second</p>
-          <div class="step">
-            <button type="button" id="log-back">Previous hit</button>
-            <button type="button" id="log-next">Next hit</button>
-            <p id="log-hit"></p>
-          </div>
+          <p class="viewer">For my project I made an event viewer that puts every signal on a timeline, sorted by type, so you see at once what came before and after. This is a small version of it. Tap a hit to play it in the tank.</p>
         </div>
         <p class="note">Simulated data, slowed down almost 2,000 times. The delayed electrons play faster. Drag to turn the tank.<span class="touch-only"> Hold it briefly first to tilt it.</span></p>
         <div class="row rest">
@@ -300,7 +296,7 @@
 
     <script src="drag.js?v=6a12c07b97"></script>
     <script src="script.js?v=55a83e9093"></script>
-    <script src="detector.js?v=71182227fb"></script>
+    <script src="detector.js?v=4585dbd6cd"></script>
     <script src="solar.js?v=083f9b838c"></script>
   </body>
 </html>
