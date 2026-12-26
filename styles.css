@@ -118,6 +118,10 @@ figure { margin: 24px 0 0; }
 figure + figure, .posters + figure { margin-top: 40px; }
 figure img { display: block; width: 100%; height: auto; }
 figure img + img { margin-top: 32px; }
+.soon { background: var(--emerald); padding: clamp(20px, 4vw, 48px); margin: 32px 0; }
+.soon > :first-child { margin-top: 0; }
+.soon p { max-width: 62ch; }
+.soon > :last-child { margin-bottom: 0; }
 figcaption { margin-top: 10px; font-size: 16px; }
 dl { margin-top: 12px; border-top: 2px solid var(--ink); }
 dl div { padding: 12px 0; border-bottom: 1px solid var(--ink); }
