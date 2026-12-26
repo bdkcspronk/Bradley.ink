@@ -12,16 +12,36 @@ const layouts = {
 const FINE = 2401; // rays traced for the histogram, far more than are drawn
 const BINS = 61;
 
+const CROWN = 1.5187; // refractive index of crown glass at 546 nm
+
 let layout, lamp, lenses, screenX;
-let n = 1.5187;
+let n = CROWN;
+let aspheric = false;
+
+// How deep a lens surface lies at height y, seen from its middle. k is the conic constant: 0 is a sphere.
+const sag = ({ R, k }, y) => (y * y / R) / (1 + Math.sqrt(1 - (1 + k) * (y / R) ** 2));
+
+// The two surfaces of the lens, front and back. The aspheric ones are hyperbolas with k = -n^2: the first turns the
+// light of the lamp into a parallel beam in the glass, the second brings that together on the screen. That is exact
+// for crown glass, with everything in the place where it starts.
+function surfaces(x, R, h) {
+  const rim = 4; // half the thickness at the edge
+  if (!aspheric) return [0, 1].map(() => ({ R, k: 0, half: rim + sag({ R, k: 0 }, h) }));
+  return [x - layout.lamp[0], layout.screen - x].map((distance) => {
+    const face = { R, k: -(CROWN ** 2), half: 0 };
+    for (let i = 0; i < 30; i++) {
+      face.half = rim + sag(face, h);
+      face.R = (CROWN - 1) * (distance - face.half);
+    }
+    return face;
+  });
+}
 
 function reset() {
   layout = layouts[narrow.matches ? 'narrow' : 'wide'];
   lamp = { x: layout.lamp[0], y: layout.lamp[1] };
-  lenses = layout.lenses.map(([x, R, h]) => {
-    const sag = R - Math.sqrt(R * R - h * h);
-    return { x, R, h, half: sag + 4 }; // half = half the thickness on the axis
-  });
+  aspheric = false;
+  lenses = layout.lenses.map(([x, R, h]) => ({ x, h, faces: surfaces(x, R, h) }));
   screenX = layout.screen;
   build();
   draw();
@@ -32,18 +52,26 @@ function nextHit(p, d) {
   let best = null;
   const keep = (t, hit) => { if (t > 1e-6 && (!best || t < best.t)) best = { t, ...hit }; };
   for (const L of lenses) {
-    for (const side of [-1, 1]) {
-      const cx = L.x + side * (L.half - L.R);
-      const ox = p.x - cx;
-      const b = ox * d.x + p.y * d.y;
-      const disc = b * b - (ox * ox + p.y * p.y - L.R * L.R);
-      if (disc < 0) continue;
-      for (const t of [-b - Math.sqrt(disc), -b + Math.sqrt(disc)]) {
-        const x = p.x + t * d.x;
+    L.faces.forEach(({ R, k, half }, back) => {
+      const side = back ? -1 : 1; // which way the surface curves away from its middle
+      // On the surface y^2 = 2 R u - (1 + k) u^2, with u the depth.
+      const u0 = side * (p.x - L.x) + half;
+      const du = side * d.x;
+      const a = d.y * d.y + (1 + k) * du * du;
+      const b = p.y * d.y - R * du + (1 + k) * u0 * du;
+      const c = p.y * p.y - 2 * R * u0 + (1 + k) * u0 * u0;
+      const disc = b * b - a * c;
+      if (disc < 0) return;
+      const q = -(b + (b < 0 ? -1 : 1) * Math.sqrt(disc));
+      for (const t of [q / a, c / q]) {
         const y = p.y + t * d.y;
-        if (Math.abs(y) <= L.h && (x - L.x) * side > 0) keep(t, { nx: (x - cx) / L.R, ny: y / L.R });
+        const u = u0 + t * du;
+        if (!(Math.abs(y) <= L.h && u > -1e-6 && u < half)) continue; // a hyperbola has a second branch, at u < 0
+        const nx = side * ((1 + k) * u - R);
+        const size = Math.hypot(nx, y);
+        keep(t, { nx: nx / size, ny: y / size });
       }
-    }
+    });
     // The ground rim of the lens absorbs light.
     for (const y of [-L.h, L.h]) {
       const t = (y - p.y) / d.y;
@@ -93,7 +121,18 @@ function el(tag, attrs, parent = svg) {
   return node;
 }
 
-let rayGroup, hitGroup, barGroup, parts;
+let rayGroup, hitGroup, barGroup, parts, swap;
+
+// The other kind of lens, in the same place.
+function swapLens() {
+  aspheric = !aspheric;
+  lenses.forEach((L, i) => {
+    const [x, R, h] = layout.lenses[i];
+    L.faces = surfaces(x, R, h);
+  });
+  build();
+  draw();
+}
 
 function build() {
   const { w, h } = layout;
@@ -119,7 +158,7 @@ function build() {
   parts = [];
 
   const source = part('Lamp', () => lamp, (x, y) => {
-    lamp.x = between(x, 24, first.x - first.half - 24);
+    lamp.x = between(x, 24, first.x - first.faces[0].half - 24);
     lamp.y = between(y, -h / 2 + 50, h / 2 - 50);
   }, 'lamp');
   // Room for a finger: about 48 px wide on a phone
@@ -130,28 +169,46 @@ function build() {
   parts.push(source);
 
   lenses.forEach((L, i) => {
-    const e = 4;
-    const d = `M${-e} ${-L.h}A${L.R} ${L.R} 0 0 0 ${-e} ${L.h}H${e}A${L.R} ${L.R} 0 0 0 ${e} ${-L.h}Z`;
+    const heights = Array.from({ length: 41 }, (_, k) => L.h * (k / 20 - 1));
+    const [front, back] = L.faces.map((face, side) => heights.map((y) => `${((side ? 1 : -1) * (face.half - sag(face, y))).toFixed(2)} ${y.toFixed(2)}`));
+    const d = `M${[...front, ...back.reverse()].join('L')}Z`;
     // The glass sits under the rays; a clear copy on top takes the pointer.
     L.shape = el('path', { class: 'lens', d }, glassGroup);
     const p = part(lenses.length > 1 ? `Lens ${i + 1}` : 'Lens', () => ({ x: L.x, y: 0 }), (x) => {
-      const before = i ? lenses[i - 1].x + lenses[i - 1].half : lamp.x + 20;
-      const after = i < lenses.length - 1 ? lenses[i + 1].x - lenses[i + 1].half : screenX;
-      L.x = between(x, before + L.half + 4, after - L.half - 4);
+      const before = i ? lenses[i - 1].x + lenses[i - 1].faces[1].half : lamp.x + 20;
+      const after = i < lenses.length - 1 ? lenses[i + 1].x - lenses[i + 1].faces[0].half : screenX;
+      L.x = between(x, before + L.faces[0].half + 4, after - L.faces[1].half - 4);
     });
-    el('rect', { class: 'grab', x: -Math.max(L.half + 8, finger), y: -L.h - 4, width: 2 * Math.max(L.half + 8, finger), height: 2 * L.h + 8 }, p.g);
-    el('text', { y: L.h + label + 8 }, p.g).textContent = 'Lens';
+    const wide = Math.max(...L.faces.map(({ half }) => half + 8), finger);
+    el('rect', { class: 'grab', x: -wide, y: -L.h - 4, width: 2 * wide, height: 2 * L.h + 8 }, p.g);
+    el('text', { y: L.h + label + 8 }, p.g).textContent = aspheric ? 'Aspheric lens' : 'Spherical lens';
     parts.push(p);
   });
 
   const wall = part('Screen', () => ({ x: screenX, y: 0 }), (x) => {
-    screenX = between(x, last.x + last.half + 4, w - layout.bars - 20);
+    screenX = between(x, last.x + last.faces[1].half + 4, w - layout.bars - 20);
   });
   const reach = h / 2 - 42;
   el('rect', { class: 'grab', x: -Math.max(24, finger), y: -reach, width: 2 * Math.max(24, finger), height: 2 * reach }, wall.g);
   el('rect', { class: 'solid', x: 0, y: -reach, width: 7, height: 2 * reach }, wall.g);
   el('text', { y: reach + label + 6 }, wall.g).textContent = 'Screen';
   parts.push(wall);
+
+  // The button next to the name of the lens. It moves along with it.
+  const px = label / 14;
+  const other = `Swap for ${aspheric ? 'a spherical' : 'an aspheric'} lens`;
+  swap = el('g', { class: 'swap', role: 'button', tabindex: 0, 'aria-label': other });
+  el('title', {}, swap).textContent = other;
+  const icon = el('g', { transform: `translate(${66 * px} ${first.h + label * 0.65 + 8}) scale(${px})` }, swap);
+  el('rect', { class: 'grab', x: -16, y: -20, width: 44, height: 44 }, icon);
+  el('path', { class: 'arrows', d: 'M-9 -4H8M4 -8L8 -4L4 0M9 4H-8M-4 0L-8 4L-4 8' }, icon);
+  swap.addEventListener('click', swapLens);
+  swap.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    e.preventDefault();
+    swapLens();
+    swap.focus();
+  });
 
   el('text', { class: 'start', x: 0, y: -reach - 8 }, barGroup).textContent = 'Intensity';
   barGroup.bars = el('path', { class: 'bars' }, barGroup);
@@ -162,7 +219,7 @@ function drag(g, get, set, eager) {
   let offset;
   draggable(g, {
     eager,
-    start(x, y) { stopShow(); const p = at(x, y); offset = { x: get().x - p.x, y: get().y - p.y }; },
+    start(x, y) { stopShow(g); const p = at(x, y); offset = { x: get().x - p.x, y: get().y - p.y }; },
     move(x, y) { const p = at(x, y); set(p.x + offset.x, p.y + offset.y); draw(); },
   });
   g.addEventListener('keydown', (e) => {
@@ -200,6 +257,7 @@ function draw() {
     }
   }
   for (const L of lenses) L.shape.setAttribute('transform', `translate(${L.x} 0)`);
+  swap.setAttribute('transform', `translate(${lenses[0].x} 0)`);
   for (const { g, get } of parts) {
     const { x, y } = get();
     g.setAttribute('transform', `translate(${x} ${y})`);
@@ -216,7 +274,7 @@ for (const input of document.querySelectorAll('input[name="glass"]')) {
 document.getElementById('reset').addEventListener('click', () => {
   const crown = document.querySelector('input[name="glass"][value="1.5187"]');
   crown.checked = true;
-  n = 1.5187;
+  n = CROWN;
   reset();
 });
 
@@ -225,7 +283,15 @@ document.getElementById('reset').addEventListener('click', () => {
 const show = { on: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, visible: false, held: false, turn: 0, time: -1200, last: 0, home: null };
 const MOVE = 2600, REST = 500; // thousandths of a second
 
-function stopShow() { show.on = false; }
+// Whatever was moving goes back to its place, unless it is the part that was just picked up.
+function stopShow(held) {
+  if (!show.on) return;
+  show.on = false;
+  const { g, set } = parts[show.turn];
+  if (!show.home || g === held) return;
+  set(show.home.x, show.home.y);
+  draw();
+}
 
 function playShow(now) {
   if (!show.on || !show.visible) return;
@@ -245,7 +311,7 @@ function playShow(now) {
 
 {
   const demo = document.querySelector('.bench');
-  for (const type of ['click', 'keydown', 'input', 'focusin']) demo.addEventListener(type, stopShow);
+  for (const type of ['click', 'keydown', 'input', 'focusin']) demo.addEventListener(type, () => stopShow());
   // It waits for a finger that may only be scrolling past.
   demo.addEventListener('pointerdown', () => { show.held = true; });
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { show.held = false; });

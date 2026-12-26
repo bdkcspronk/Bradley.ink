@@ -61,6 +61,8 @@ h1 {
 #bench .hit { fill: #fff; stroke: var(--ink); }
 #bench .bars { fill: #fff; }
 #bench text.start { text-anchor: start; }
+.swap { cursor: pointer; }
+.swap .arrows { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 #bench .grab { fill: transparent; }
 #bench text { font-size: var(--label, 15px); fill: var(--ink); text-anchor: middle; }
 #bench [role="slider"] { cursor: ew-resize; outline: none; }
@@ -70,7 +72,8 @@ h1 {
 .touch-only { display: none; }
 @media (pointer: coarse) { .touch-only { display: inline; } }
 #bench [role="slider"]:hover text { text-decoration: underline; }
-#bench [role="slider"]:focus-visible .grab { stroke: var(--ink); stroke-width: 3; }
+.swap { outline: none; }
+#bench :is([role="slider"], .swap):focus-visible .grab { stroke: var(--ink); stroke-width: 3; }
 
 .controls {
   display: flex;
