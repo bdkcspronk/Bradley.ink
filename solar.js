@@ -8,6 +8,7 @@
   const DAY = 86400000;
   const J2000 = Date.UTC(2000, 0, 1, 12);
   const EARLIEST = Date.UTC(1800, 0, 1);
+  const LATEST = Date.UTC(2050, 0, 1);
 
   // a (AU), e, inclination, mean longitude, longitude of perihelion, node; then change per century.
   const elements = {
@@ -25,8 +26,10 @@
     Ceres: [2.7675, 0.0785, 10.6, 80.3, 73.6, 291.4, Date.UTC(2022, 0, 21)],
   };
 
-  // Radius on a wide screen (px), not to scale. The body at the centre is drawn larger.
-  const size = { Sun: 30, Mercury: 11, Venus: 17, Earth: 18, Mars: 14, Ceres: 9, Jupiter: 27, Saturn: 20, Uranus: 16, Neptune: 16 };
+  // Mean radius (km). At one scale the Sun would hide everything or the planets would vanish, so
+  // a low power of it is drawn: the order is right, and equal ratios stay equal.
+  const radius = { Sun: 695700, Mercury: 2440, Venus: 6052, Earth: 6371, Mars: 3390, Ceres: 470, Jupiter: 69911, Saturn: 58232, Uranus: 25362, Neptune: 24622 };
+  const size = (name) => (radius[name] / radius.Sun) ** 0.15; // the Sun is 1
   // The members of each group, with the years of trail to draw when that one is the centre.
   const groups = {
     inner: { Sun: 4.6, Mercury: 1.2, Venus: 2, Earth: 2, Mars: 3.76, Ceres: 4.6 },
@@ -188,28 +191,32 @@
       }).join(' ')})`;
     }
 
-    // Make every globe as large as it can be without running into another one or the edge. They
-    // all grow together, and each stops when it meets a neighbour. Depth counts too: a body may
-    // pass in front of another, just not through it.
-    function fitSizes(bodies) {
-      const most = Math.max(0.75, Math.min(1.3, Math.min(W, H) / 450));
-      const wide = bodies.map((d) => d.r);
-      const grown = bodies.map(() => null);
-      const limit = (i) => {
-        let f = Math.min(most, (W / 2 - Math.abs(bodies[i].x) - 2) / wide[i], (H / 2 - Math.abs(bodies[i].y) - 2) / wide[i]);
-        bodies.forEach((other, j) => {
-          if (j === i) return;
-          const gap = 0.94 * Math.hypot(...other.place.map((v, k) => v - bodies[i].place[k]));
-          f = Math.min(f, grown[j] === null ? gap / (wide[i] + wide[j]) : (gap - grown[j] * wide[j]) / wide[i]);
-        });
-        return f;
-      };
-      while (grown.includes(null)) {
-        const limits = bodies.map((_, i) => (grown[i] === null ? limit(i) : Infinity));
-        const first = limits.indexOf(Math.min(...limits));
-        grown[first] = Math.max(0, limits[first]);
+    // The size of the Sun, compared with the distances, at which two bodies would just touch at
+    // their closest until the clock stops in 2050. One size for all that time, so that nothing
+    // grows or shrinks while it runs. Depth counts too: a body may pass in front of another,
+    // just not through it.
+    const touching = {};
+    function largestSun(names) {
+      const key = [group, centre, root].join();
+      if (touching[key]) return touching[key];
+      let least = Infinity;
+      const step = (group === 'inner' ? 3 : 20) * DAY;
+      for (let t = Math.min(Date.now(), LATEST - step); t <= LATEST; t += step) {
+        const places = names.map((name) => spread(from(name, t)));
+        for (let i = 0; i < names.length; i++) {
+          for (let j = 0; j < i; j++) {
+            const gap = Math.hypot(...places[i].map((v, k) => v - places[j][k]));
+            least = Math.min(least, gap / (size(names[i]) + size(names[j])));
+          }
+        }
       }
-      bodies.forEach((d, i) => { d.r *= grown[i]; });
+      return touching[key] = 0.96 * least;
+    }
+
+    // A place in the space of the picture, where the square root shortens every distance.
+    function spread(p) {
+      const by = root ? 1 / Math.sqrt(Math.max(1e-9, Math.hypot(...p))) : 1;
+      return p.map((v) => v * by);
     }
 
     function draw() {
@@ -252,21 +259,21 @@
       ctx.save();
       ctx.translate(W / 2, H / 2);
       ctx.lineCap = 'round';
+      // The Sun's radius (px). The frame leaves about 24 px beyond the furthest orbit.
+      const names = trails.map((trail) => trail.name);
+      const outer = Math.max(...names.filter((name) => name !== 'Sun').map(size));
+      const sunRadius = Math.min(largestSun(names) * scale, 0.08 * Math.min(W, H), 22 / outer);
       dots = trails.map(({ name, head }) => {
         const here = rotate(head);
-        const [u, v, near] = name === centre ? [0, 0, 1] : flatten(here);
+        const [u, v] = name === centre ? [0, 0] : flatten(here);
         return {
           name,
           x: u * scale,
           y: -v * scale,
           z: here[2],
-          // Its place in the space of the picture, where the square root shortens every distance.
-          place: here.map((v) => v * scale * (root ? 1 / Math.sqrt(Math.max(1e-9, Math.hypot(...here))) : 1)),
-          r: size[name] * near * (name === centre ? 1.5 : 1) * (name === 'Sun' && group === 'outer' ? 0.7 : 1),
+          r: sunRadius * size(name),
         };
       });
-
-      fitSizes(dots);
 
       const sun = dots.find((d) => d.name === 'Sun');
       const passing = []; // pieces of trail that run in front of the Sun
@@ -367,10 +374,10 @@
       ctx.fillStyle = colour;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, 7);
-      ctx.fill();
-      ctx.lineWidth = 1.5;
+      ctx.lineWidth = 2.5;
       ctx.strokeStyle = 'rgb(10 26 19)';
       ctx.stroke();
+      ctx.fill();
     }
 
     function request() {
@@ -381,7 +388,7 @@
         if (running) {
           // One full trail length passes in about 40 seconds.
           offset += (Math.min(50, now - last) / 40000) * groups[group][centre] * 365.25 * DAY;
-          if (Date.now() + offset > Date.UTC(2050, 0, 1)) { offset = Date.UTC(2050, 0, 1) - Date.now(); setRunning(false); }
+          if (Date.now() + offset > LATEST) { offset = LATEST - Date.now(); setRunning(false); }
           stale = true;
         }
         last = now;
