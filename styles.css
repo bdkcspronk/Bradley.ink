@@ -77,23 +77,7 @@ h1 {
 .swap { outline: none; }
 #bench :is([role="slider"], .swap):focus-visible .grab { stroke: var(--ink); stroke-width: 3; }
 
-.controls {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 28px;
-  margin: 0 var(--gutter) 0 var(--left);
-  padding: 10px 0;
-  border-top: 2px solid currentColor;
-}
-fieldset { display: flex; flex-wrap: wrap; gap: 0 20px; margin: 0; padding: 0; border: 0; }
-legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-fieldset label { position: relative; cursor: pointer; }
-fieldset input { position: absolute; opacity: 0; }
-fieldset span { display: block; padding: 8px 0; border-bottom: 3px solid transparent; }
-fieldset label:hover span { border-color: color-mix(in srgb, currentColor 35%, transparent); }
-fieldset input:checked + span { border-color: currentColor; font-weight: 700; }
-fieldset input:focus-visible + span { outline: 3px solid currentColor; outline-offset: 2px; }
+.bench .note { padding-top: 12px; }
 .demo { position: relative; }
 .icons { position: absolute; right: calc(var(--gutter) - 10px); bottom: 8px; display: flex; align-items: center; pointer-events: none; }
 .icons button { width: 44px; height: 44px; padding: 10px; pointer-events: auto; }
@@ -222,7 +206,6 @@ footer p { font-size: clamp(24px, 2.8vw, 38px); line-height: 1.2; letter-spacing
 @media (max-width: 700px) {
   body { font-size: 17px; }
   .chapter { margin-bottom: 24px; }
-  .controls fieldset { flex-basis: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 @media (max-width: 380px) { .top div { column-gap: 10px; font-size: 15px; } }

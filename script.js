@@ -12,10 +12,9 @@ const layouts = {
 const FINE = 2401; // rays traced for the histogram, far more than are drawn
 const BINS = 61;
 
-const CROWN = 1.5187; // refractive index of crown glass at 546 nm
+const GLASS = 1.5187; // refractive index of crown glass at 546 nm
 
 let layout, lamp, lenses, screenX;
-let n = CROWN;
 let aspheric = false;
 
 // How deep a lens surface lies at height y, seen from its middle. k is the conic constant: 0 is a sphere.
@@ -28,10 +27,10 @@ function surfaces(x, R, h) {
   const rim = 4; // half the thickness at the edge
   if (!aspheric) return [0, 1].map(() => ({ R, k: 0, half: rim + sag({ R, k: 0 }, h) }));
   return [x - layout.lamp[0], layout.screen - x].map((distance) => {
-    const face = { R, k: -(CROWN ** 2), half: 0 };
+    const face = { R, k: -(GLASS ** 2), half: 0 };
     for (let i = 0; i < 30; i++) {
       face.half = rim + sag(face, h);
-      face.R = (CROWN - 1) * (distance - face.half);
+      face.R = (GLASS - 1) * (distance - face.half);
     }
     return face;
   });
@@ -86,7 +85,7 @@ function bend(d, { nx, ny }) {
   let cos = -(d.x * nx + d.y * ny);
   const entering = cos > 0;
   if (!entering) { nx = -nx; ny = -ny; cos = -cos; }
-  const r = entering ? 1 / n : n;
+  const r = entering ? 1 / GLASS : GLASS;
   const k = 1 - r * r * (1 - cos * cos);
   const m = k < 0 ? 2 * cos : r * cos - Math.sqrt(k);
   const s = k < 0 ? 1 : r;
@@ -267,16 +266,7 @@ function draw() {
   drawBars();
 }
 
-for (const input of document.querySelectorAll('input[name="glass"]')) {
-  if (input.checked) n = Number(input.value);
-  input.addEventListener('change', () => { n = Number(input.value); draw(); });
-}
-document.getElementById('reset').addEventListener('click', () => {
-  const crown = document.querySelector('input[name="glass"][value="1.5187"]');
-  crown.checked = true;
-  n = CROWN;
-  reset();
-});
+document.getElementById('reset').addEventListener('click', reset);
 
 // Until someone touches the demo, the lamp, the lens and the screen take turns moving a little from side to side,
 // to show that they can be moved.
