@@ -125,6 +125,7 @@ let rayGroup, hitGroup, barGroup, parts, swap;
 // The other kind of lens, in the same place.
 function swapLens() {
   aspheric = !aspheric;
+  show.swapped = true;
   lenses.forEach((L, i) => {
     const [x, R, h] = layout.lenses[i];
     L.faces = surfaces(x, R, h);
@@ -266,12 +267,12 @@ function draw() {
   drawBars();
 }
 
-document.getElementById('reset').addEventListener('click', reset);
+document.getElementById('reset').addEventListener('click', () => { show.swapped = false; reset(); });
 
 // Until someone touches the demo, the lamp, the lens and the screen take turns moving a little from side to side,
-// to show that they can be moved.
-const show = { on: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, visible: false, held: false, turn: 0, time: -1200, last: 0, home: null };
-const MOVE = 2600, REST = 500; // thousandths of a second
+// to show that they can be moved. After swapping the lens they do so again, once nobody has touched anything for a while.
+const show = { on: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, visible: false, held: false, swapped: false, turn: 0, time: -1200, last: 0, home: null };
+const MOVE = 2600, REST = 500, IDLE = 10000; // thousandths of a second
 
 // Whatever was moving goes back to its place, unless it is the part that was just picked up.
 function stopShow(held) {
@@ -281,6 +282,18 @@ function stopShow(held) {
   if (!show.home || g === held) return;
   set(show.home.x, show.home.y);
   draw();
+}
+
+let idle;
+function waitForRest() {
+  clearTimeout(idle);
+  if (!show.swapped || show.on || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  idle = setTimeout(() => {
+    // Not while someone holds a part, or has one selected with the keyboard.
+    if (show.held || svg.querySelector('[role="slider"]:focus-visible')) { waitForRest(); return; }
+    Object.assign(show, { on: true, turn: 0, time: 0, home: null, last: performance.now() });
+    requestAnimationFrame(playShow);
+  }, IDLE);
 }
 
 function playShow(now) {
@@ -301,10 +314,11 @@ function playShow(now) {
 
 {
   const demo = document.querySelector('.bench');
-  for (const type of ['click', 'keydown', 'input', 'focusin']) demo.addEventListener(type, () => stopShow());
+  for (const type of ['click', 'keydown', 'input', 'focusin']) demo.addEventListener(type, () => { stopShow(); waitForRest(); });
   // It waits for a finger that may only be scrolling past.
   demo.addEventListener('pointerdown', () => { show.held = true; });
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { show.held = false; });
+  for (const type of ['pointerdown', 'pointermove', 'pointerup']) demo.addEventListener(type, waitForRest);
   new IntersectionObserver(([entry]) => {
     if (entry.isIntersecting === show.visible) return;
     show.visible = entry.isIntersecting;
