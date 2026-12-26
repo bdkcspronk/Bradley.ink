@@ -1,531 +1,262 @@
 'use strict';
 
-// A cartoon of how a liquid xenon detector finds where a particle hit, and a timeline with simulated data.
-// Size and speed are the published ones: 133 cm wide, 149 cm deep, about 2.2 ms from bottom to top.
+// One particle hit in a tank of liquid xenon, with everything that follows drawn at once, like a photo with a very
+// long exposure. Drag the hit and all of it moves along.
+// The size is the published one: 133 cm wide and 149 cm deep.
 {
-  const RADIUS = 66.4; // cm
-  const DEPTH = 148.6; // cm
-  const FULL_DRIFT = 2.2; // thousandths of a second
-  const SLOW = 4 / FULL_DRIFT; // seconds of animation per thousandth of a second
-  const INK = '#0a1a13';
-  // First flash, second flash, delayed electrons: the tank uses the same hues, a bit lighter for the flashes.
-  const COLORS = ['#c98500', '#d55181', '#3987e5'];
-
-  const tank = document.getElementById('tank');
-  const steps = [...document.querySelectorAll('#tank-steps li')];
-  const result = document.getElementById('tank-result');
-  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // Animation times in seconds.
-  const ARRIVE = 0.8;
-  const FLASH = 1.3;
-
-  // The timeline
-  const log = document.getElementById('log');
-  const SPAN = 60; // thousandths of a second
-  // Simulated from textbook physics, not taken from any measurement. The light of each flash frees extra electrons all
-  // through the tank. They drift up too, so the deeper one starts, the later it arrives. Long after that, delayed
-  // electrons still come out of the surface near the second flash, ever more slowly.
-  let seed = 7;
-  const random = () => { // the same picture on every visit
-    seed = (seed + 0x6d2b79f5) | 0;
-    let n = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    n = (n + Math.imul(n ^ (n >>> 7), 61 | n)) ^ n;
-    return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
-  };
-  const oneElectron = () => 0.22 + 0.09 * (random() + random() + random() - 1.5);
-  const inDisc = (radius) => { const r = radius * Math.sqrt(random()), a = 2 * Math.PI * random(); return [r * Math.cos(a), r * Math.sin(a)]; };
-  // Every electron: when it arrives, its size, and where in the tank it starts
-  function simulate(h) {
-    h.at = h.time + (h.depth / DEPTH) * FULL_DRIFT;
-    h.freed1 = Array.from({ length: h.early }, () => {
-      const [x, y] = inDisc(RADIUS - 3), part = random();
-      return { at: h.time + FULL_DRIFT * part, size: oneElectron(), x, y, depth: DEPTH * part };
-    });
-    h.freed2 = Array.from({ length: h.late }, () => {
-      const [x, y] = inDisc(RADIUS - 3), part = random();
-      return { at: h.at + FULL_DRIFT * part, size: oneElectron() + 0.6 * h.second * (1 - part) * random() ** 2, x, y, depth: DEPTH * part };
-    });
-    h.later = Array.from({ length: h.delayed }, () => {
-      const [dx, dy] = inDisc(14);
-      const near = Math.min(1, (RADIUS - 3) / Math.hypot(h.x + dx, h.y + dy));
-      // A power law: about one over time
-      return { at: h.at + FULL_DRIFT * (60 / FULL_DRIFT) ** (random() ** 1.3), size: oneElectron(), x: near * (h.x + dx), y: near * (h.y + dy), depth: 0 };
-    });
-    return h;
-  }
-  const hits = [
-    { x: 24, y: 30, depth: 118, time: 3, first: 0.75, second: 0.8, early: 9, late: 120, delayed: 60 },
-    { x: -34, y: 6, depth: 52, time: 21.5, first: 0.6, second: 1, early: 6, late: 190, delayed: 95 },
-    { x: 8, y: -41, depth: 86, time: 41, first: 1, second: 0.65, early: 12, late: 80, delayed: 45 },
-  ].map(simulate);
-  const all = (kind) => hits.flatMap((h) => h[kind].map((e) => [e.at, e.size])).filter(([at]) => at < SPAN);
-  const EARLY = all('freed1'), LATE = all('freed2'), DELAYED = all('later');
-  let hit = hits[0];
-  let chosen = 0; // the hit picked on the timeline
-  let near = null; // the hit under the mouse
-  let logView = null;
-  let clock = Infinity; // seconds since the particle was sent; Infinity shows the finished picture
-  let yaw = 20;
-  let tilt = 20;
-  let view = null;
-  let queued = false;
-  let visible = false;
-  let started = false;
-  let last = 0;
-
-  const wait = () => (hit.depth / DEPTH) * FULL_DRIFT;
-  const surfaceAt = () => ARRIVE + wait() * SLOW; // the electrons start rising at the hit
-  // The first two drifts play at the same slow speed; the delayed electrons after that play faster.
-  const LATER = 14; // thousandths of a second of delayed electrons
-  const LATER_TIME = 4.5; // seconds of animation for them
-  const driftedAt = () => surfaceAt() + FULL_DRIFT * SLOW;
-  const finishedAt = () => driftedAt() + LATER_TIME;
-  // From animation time to detector time after the hit, and back
-  const toDetector = (s) => (s < driftedAt() ? (s - ARRIVE) / SLOW : wait() + FULL_DRIFT + ((s - driftedAt()) / LATER_TIME) * LATER);
-  const toClock = (ms) => (ms < wait() + FULL_DRIFT ? ARRIVE + ms * SLOW : driftedAt() + ((ms - wait() - FULL_DRIFT) / LATER) * LATER_TIME);
+  const RADIUS = 66.4, DEPTH = 148.6;
+  const FLAT = 0.2; // how flat the round ends look
+  const svg = document.getElementById('tank');
+  const LIT = [255, 255, 255], DARK = [13, 85, 53];
+  const mix = (c, a) => `rgb(${c.map((v, i) => Math.round(DARK[i] + (v - DARK[i]) * a)).join(' ')})`;
+  const hit = { x: 24, depth: 104 };
 
   const sensors = [];
   for (let row = -6; row <= 6; row++) {
     for (let col = -9; col <= 9; col++) {
-      const x = 11.6 * (col + row / 2);
-      const y = 11.6 * row * Math.sqrt(0.75);
+      const x = 11.6 * (col + row / 2), y = 11.6 * row * Math.sqrt(0.75);
       if (Math.hypot(x, y) < RADIUS - 5) sensors.push([x, y]);
     }
   }
-  // The little cloud of freed electrons. Each one pops up somewhere in the cloud, wobbles, vanishes and pops up
-  // somewhere else. The cloud widens while it drifts, and some electrons get caught on the way and stay gone.
-  const ELECTRONS = 42;
   const chance = (a, b) => { const v = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return v - Math.floor(v); };
-  const electron = (i, time, risen) => {
-    const life = 0.45 + 0.5 * chance(i, 1);
-    const age = time / life + chance(i, 2);
-    const turn = Math.floor(age);
-    if (risen > 0.35 + 1.3 * chance(i, 3)) return null;
-    const part = age - turn;
-    const seed = i + 97 * turn;
-    const spread = (7 + 8 * risen) * Math.min(1, 0.3 + 0.7 * time);
-    const r = spread * Math.sqrt(chance(seed, 4));
-    const a = 2 * Math.PI * chance(seed, 5);
-    const wobble = (k) => 0.9 * Math.sin(time * (9 + 7 * chance(i, k)) + 6.3 * chance(seed, k));
-    // In with a little overshoot, out by shrinking.
-    const size = part < 0.25 ? 1.25 * Math.sin((part / 0.25) * 2.2) : part > 0.75 ? (1 - part) / 0.25 : 1;
-    return [r * Math.cos(a) + wobble(6), r * Math.sin(a) + wobble(7), spread * 1.3 * (chance(seed, 8) - 0.5) + wobble(9), Math.max(0, size) * Math.min(1, time / 0.15)];
-  };
+
+  let at; // the layout, in pixels
+  function layout() {
+    const W = Math.min(1400, svg.clientWidth);
+    const small = W < 780;
+    const width = small ? Math.min(230, W * 0.56) : Math.min(420, W * 0.42);
+    const near = W < 310 ? 80 : W < 780 ? 94 : W < 900 ? 102 : 116; // size of the close-up of the hit
+    const left = small ? 2 : Math.max(2 * near + 24, W * 0.255);
+    const k = width / 2 / RADIUS; // pixels per cm
+    const rx = width / 2, ry = rx * FLAT;
+    const top = ry + (small ? 4 : 14);
+    const gap = small ? 34 : 54; // the gas, drawn larger than it is
+    const surface = top + gap;
+    const bottom = surface + DEPTH * k;
+    at = { W, H: Math.ceil(small ? bottom + ry + 4 * near + 206 : Math.max(576, bottom + ry + 10)), small, left, k, rx, ry, cx: left + rx, top, surface, bottom, right: left + width };
+    const r = small ? near : 102;
+    at.hit = small ? { x: r + 2, y: bottom + ry + 34 + r, r } : { x: near + 2, y: at.H - near - 118, r: near };
+    at.gas = small ? { x: r + 2, y: bottom + ry + 202 + 3 * r, r } : { x: Math.min(W - r - 2, at.right + 50 + r), y: top + 92, r };
+    at.light = small ? { x: 2, y: bottom + ry + 34 + 2 * r + 42, size: Math.min(1, (W - 6) / 286) } : { x: at.gas.x - r, y: at.gas.y + r + 122, size: Math.min(1, (W - at.gas.x + r - 4) / 286) };
+  }
+  const px = (x) => at.cx + x * at.k;
+  const py = (depth, y = 0) => at.surface + depth * at.k + y * at.k * FLAT;
+  const f = (v) => v.toFixed(1);
+  // Light, drawn as a short wave from (x, y) in the direction (dx, dy)
+  function wave(x, y, dx, dy, long = 26, high = 3.4, opacity = 1) {
+    const size = Math.hypot(dx, dy) || 1, ux = dx / size, uy = dy / size, turns = Math.max(2, Math.round(long / 8.5));
+    let d = '';
+    for (let i = 0; i <= turns * 8; i++) {
+      const part = i / (turns * 8), side = high * Math.sin(part * turns * 2 * Math.PI) * Math.sin(part * Math.PI) ** 0.5;
+      d += `${i ? 'L' : 'M'}${f(x + part * long * ux - side * uy)} ${f(y + part * long * uy + side * ux)}`;
+    }
+    return `<path class="wave" d="${d}" opacity="${f(opacity)}"/>`;
+  }
 
   function draw() {
-    // The limits stop a canvas without its stylesheet from growing without end.
-    const W = Math.min(2000, tank.clientWidth);
-    const H = Math.min(900, tank.clientHeight);
-    if (W < 200 || H < 200) return;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
-    if (tank.width !== Math.round(W * ratio) || tank.height !== Math.round(H * ratio)) {
-      tank.width = Math.round(W * ratio);
-      tank.height = Math.round(H * ratio);
+    const { W, H, small, k, rx, ry, cx, top, surface, bottom } = at;
+    const hx = px(hit.x), hy = py(hit.depth);
+    const parts = [];
+    const add = (s) => parts.push(s);
+    const disc = (y, more) => `<ellipse cx="${f(cx)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" ${more}/>`;
+    const text = (x, y, lines, more = '') => add(`<text ${more}>${lines.map((l, i) => `<tspan x="${f(x)}" y="${f(y + i * 21)}"${l.startsWith('*') ? ' font-weight="700"' : ''}>${l.replace('*', '')}</tspan>`).join('')}</text>`);
+
+
+    add(`<defs>
+      <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <clipPath id="inside"><path d="M${f(cx - rx)} ${f(top)}A${f(rx)} ${f(ry)} 0 0 1 ${f(cx + rx)} ${f(top)}V${f(bottom)}A${f(rx)} ${f(ry)} 0 0 1 ${f(cx - rx)} ${f(bottom)}Z"/></clipPath></defs>`);
+    // The tank
+    add(`<path class="body" d="M${f(cx - rx)} ${f(top)}A${f(rx)} ${f(ry)} 0 0 1 ${f(cx + rx)} ${f(top)}V${f(bottom)}A${f(rx)} ${f(ry)} 0 0 1 ${f(cx - rx)} ${f(bottom)}Z"/>`);
+    add(`<g clip-path="url(#inside)"><path fill="#fff" opacity=".07" d="M${f(cx - rx)} ${f(surface)}A${f(rx)} ${f(ry)} 0 0 0 ${f(cx + rx)} ${f(surface)}V${H}H${f(cx - rx)}Z"/>`);
+
+    // Sensors at the bottom see the first flash: spread out, and a bit more below the hit.
+    const below = DEPTH - hit.depth + 30;
+    const dish = (x, y, base, colour, a) => add(`<ellipse cx="${f(px(x))}" cy="${f(base + y * k * FLAT)}" rx="${f(4.9 * k)}" ry="${f(4.9 * k * FLAT)}" fill="${mix(colour, a)}" stroke="#5fae88" stroke-width=".8"/>`);
+    for (const [x, y] of sensors) {
+      const r2 = (x - hit.x) ** 2 + y * y;
+      dish(x, y, bottom, LIT, 0.08 + 0.5 * (below ** 3 / (below * below + r2) ** 1.5) * Math.min(1, 75 / below + 0.25));
     }
-    const c = tank.getContext('2d');
-    c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    c.clearRect(0, 0, W, H);
-    c.font = '15px "Familjen Grotesk", Arial, sans-serif';
-    c.textBaseline = 'middle';
-    c.lineCap = 'round';
+    // Sensors at the top see the second flash: very bright right above it.
+    for (const [x, y] of sensors) {
+      const r2 = (x - hit.x) ** 2 + y * y;
+      dish(x, y, top, LIT, 0.03 + 0.97 / (1 + r2 / 230) ** 1.5);
+    }
+    add(disc(surface, 'class="surface"'));
 
-    const cy = Math.cos((yaw * Math.PI) / 180), sy = Math.sin((yaw * Math.PI) / 180);
-    const ct = Math.cos((tilt * Math.PI) / 180), st = Math.sin((tilt * Math.PI) / 180);
-    const s = Math.min((W - 100) / (2 * RADIUS), (H - 30) / (DEPTH * ct + 2 * RADIUS * st));
-    const ox = W / 2 + 22;
-    const at = (x, y, depth) => [ox + s * (cy * x - sy * y), H / 2 + s * (st * (sy * x + cy * y) + ct * (depth - DEPTH / 2))];
-    view = { ox, s, cy, sy, ct, mid: H / 2 };
-    const top = at(0, 0, 0)[1];
-    const bottom = at(0, 0, DEPTH)[1];
-    const rx = s * RADIUS;
-    const ry = rx * st;
-    const now = clock;
-    const surface = surfaceAt();
+    // The light of the first flash
+    // It goes out in all directions, and weaker further away. Every wave is turned by the golden angle from the one
+    // before, like the seeds of a sunflower: spread all around, but never in rows.
+    const golden = Math.PI * (3 - Math.sqrt(5)), long = small ? 17 : 25, step = small ? 4.2 : 5.6, floor = bottom - 0.3 * ry;
+    const labelled = !small && hy - surface > 100, half = labelled ? (surface + hy) / 2 : 0;
+    for (let n = 0; n < 80; n++) {
+      const a = n * golden, dx = Math.cos(a), dy = Math.sin(a);
+      const gone = 7 * k + (n * n * step) / (n + 9); // the first ones start right at the flash
+      const x = hx + gone * dx, y = hy + gone * dy, x2 = x + long * dx, y2 = y + long * dy;
+      if (Math.abs(x2 - cx) > rx - 6 || y2 > floor || y2 < surface + 0.75 * ry) continue;
+      if (dy < 0 && Math.abs(x - hx) < 9 * k + 6) continue; // the electrons go up here
+      const side = hit.x < 0 ? 1 : -1, inLabel = (v, w) => labelled && side * (v - hx) > 0 && side * (v - hx) < 150 && w > half - 26 && w < half + 38;
+      if (inLabel(x, y) || inLabel(x2, y2)) continue;
+      const weak = 1 - gone / (small ? 220 : 380);
+      if (weak > 0.12) add(wave(x, y, dx, dy, long, small ? 2.6 : 3.6, weak));
+    }
 
-    // Liquid
-    c.fillStyle = '#c9f2db';
-    c.beginPath();
-    c.ellipse(ox, bottom, rx, ry, 0, 0, Math.PI);
-    c.ellipse(ox, top, rx, ry, 0, Math.PI, 0);
-    c.closePath();
-    c.fill();
-
-    const glow = (start) => (now < start || now > start + FLASH ? 0 : 1 - (now - start) / FLASH);
-    const first = glow(ARRIVE);
-    // Light sensors: everything glows at the first flash, then the ones above the hit at the second.
-    const plate = (depth) => {
-      for (const [x, y] of sensors) {
-        const [u, v] = at(x, y, depth);
-        const near = 1 / (1 + (Math.hypot(x - hit.x, y - hit.y) / 15) ** 3);
-        const light = Math.max(first * 0.75, depth === 0 && now >= surface ? near : 0);
-        c.beginPath();
-        c.ellipse(u, v, 4.9 * s, 4.9 * s * st, 0, 0, 7);
-        c.fillStyle = `rgb(255 255 255 / ${light.toFixed(2)})`;
-        c.fill();
-        c.strokeStyle = INK;
-        c.globalAlpha = 0.35 + 0.65 * light;
-        c.lineWidth = 1 + light;
-        c.stroke();
-        c.globalAlpha = 1;
-      }
-    };
-    plate(DEPTH);
-
-    const [hx, hy] = at(hit.x, hit.y, hit.depth);
-    const burst = (x, y, progress, size, color) => {
-      c.globalAlpha = 1 - progress;
-      const light = c.createRadialGradient(x, y, 0, x, y, size * (0.25 + 0.75 * progress));
-      light.addColorStop(0.45, '#fff');
-      light.addColorStop(1, color);
-      c.fillStyle = light;
-      c.beginPath(); c.arc(x, y, size * (0.25 + 0.75 * progress), 0, 7); c.fill();
-      c.globalAlpha = 1;
-      c.strokeStyle = INK;
-      c.lineWidth = 2;
-      for (let i = 0; i < 12; i++) {
-        const a = (i * Math.PI) / 6;
-        const r = size * (0.3 + 0.7 * progress);
-        c.globalAlpha = 1 - progress;
-        c.beginPath();
-        c.moveTo(x + r * Math.cos(a), y + r * Math.sin(a));
-        c.lineTo(x + (r + size * 0.22) * Math.cos(a), y + (r + size * 0.22) * Math.sin(a));
-        c.stroke();
-      }
-      c.globalAlpha = 1;
-    };
-
-    c.save();
-    c.beginPath(); c.rect(0, 0, W, H); c.clip();
-
-    // Incoming particle: slips in from the upper left without leaving a trace until it hits.
-    const from = [hx - W, hy - W * 0.45];
-    const p = Math.min(1, now / ARRIVE);
-    c.strokeStyle = INK;
-    c.lineWidth = 2;
-    c.setLineDash([1, 7]);
-    c.beginPath(); c.moveTo(...from); c.lineTo(from[0] + (hx - from[0]) * p, from[1] + (hy - from[1]) * p); c.stroke();
-    c.setLineDash([]);
-    c.fillStyle = INK;
-    c.beginPath(); c.arc(from[0] + (hx - from[0]) * p, from[1] + (hy - from[1]) * p, 5, 0, 7); c.fill();
-
-    if (first) burst(hx, hy, 1 - first, rx * 0.8, '#ffc52e');
-
-    // Electrons: knocked loose at the hit, then rising
-    if (now > ARRIVE) {
-      const risen = Math.max(0, Math.min(1, (now - ARRIVE) / (wait() * SLOW)));
-      const depth = hit.depth * (1 - risen);
-      const [ex, ey] = at(hit.x, hit.y, depth);
-      c.strokeStyle = INK;
-      c.lineWidth = 2;
-      if (risen > 0) { c.beginPath(); c.moveTo(hx, hy); c.lineTo(ex, ey); c.stroke(); }
-      if (risen < 1) {
-        c.fillStyle = '#fff';
-        c.lineWidth = 1.5;
-        for (let i = 0; i < ELECTRONS; i++) {
-          const e = electron(i, now - ARRIVE, risen);
-          if (!e || e[3] < 0.05) continue;
-          const [u, v] = at(hit.x + e[0], hit.y + e[1], Math.max(0, depth + e[2]));
-          c.beginPath(); c.arc(u, v, 3 * e[3], 0, 7); c.fill(); c.stroke();
-        }
+    // The electrons: the same cloud again and again on its way up, ever wider.
+    const rise = hit.depth * k;
+    const every = small ? 34 : 50;
+    const copies = Math.max(1, Math.floor((rise - 10) / every));
+    for (let n = 1; n <= copies; n++) {
+      const up = (n / (copies + 0.45)) * rise;
+      const wide = (0.9 + 7.6 * (up / (DEPTH * k))) * k;
+      for (let i = 0; i < 26; i++) {
+        const r = wide * Math.sqrt(chance(i, n)), a = 2 * Math.PI * chance(i, n + 40);
+        add(`<circle cx="${f(hx + r * Math.cos(a))}" cy="${f(hy - up + r * 0.8 * Math.sin(a))}" r="${f((small ? 1 : 1.4) + (small ? 0.5 : 0.7) * Math.min(1, up / (70 * k)))}" fill="#fff" opacity="${f(0.5 + 0.5 * (n / copies))}"/>`);
       }
     }
+    // The two flashes
+    add(`<ellipse cx="${f(hx)}" cy="${f(surface - 6)}" rx="${f(27 * k)}" ry="${f(12 * k)}" fill="url(#glow)"/>`);
+    for (const side of [-1.5, -0.75, 0, 0.75, 1.5]) add(wave(hx + side * 11 * k, surface - 8 * k, side * 0.5, -1, small ? 15 : 24, small ? 2.4 : 3.4));
+    add(`<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(13 * k)}" fill="url(#glow)"/></g>`);
+    add(disc(top, 'class="rim"'));
+    // The particle
+    const from = small ? [Math.min(W - (W < 340 ? 62 : 74), at.right + 110), surface + 74] : [104, top + 118];
+    const way = Math.hypot(hx - from[0], hy - from[1]);
+    add(`<path class="track" d="M${f(from[0])} ${f(from[1])}L${f(hx - (9 * (hx - from[0])) / way)} ${f(hy - (9 * (hy - from[1])) / way)}"/>`);
+    add(`<circle cx="${f(from[0])}" cy="${f(from[1])}" r="${small ? 4 : 5.5}" fill="#fff"/>`);
 
-    // Electrons freed by the two flashes, drifting up from where they started
-    const freed = [[hit.freed1, ARRIVE, COLORS[0]], [hit.freed2, surface, COLORS[1]]];
-    for (const [electrons, from, color] of freed) {
-      if (calm ? now !== Infinity : now < from || now > from + FULL_DRIFT * SLOW) continue;
-      c.fillStyle = color;
-      const up = calm ? 0 : ((now - from) / (FULL_DRIFT * SLOW)) * DEPTH;
-      const grown = calm ? 1 : Math.min(1, (now - from) / 0.2);
-      for (const e of electrons) {
-        if (e.depth < up) continue;
-        const [u, v] = at(e.x, e.y, e.depth - up);
-        c.beginPath(); c.arc(u, v, 2.6 * grown, 0, 7); c.fill();
-      }
+    if (small) {
+      const x = at.right + (W < 340 ? 8 : 14);
+      text(x, Math.max(16, top - 4), W < 340 ? ['*The sensors', '*above the', '*hit glow', '*brightest'] : ['*The sensors', '*above the hit', '*glow brightest']);
+      const side = hit.x > 0 ? -1 : 1;
+      add(number(1, hx + side * 21, hy + 21) + number(2, hx + side * 38, surface - 6));
+      text(from[0] - 14, from[1] + 28, ['*A particle', 'comes in']);
+    } else {
+      const middle = (hy + surface) / 2, right = hit.x < 0;
+      text(0, top - 12, ['*The sensors above the', '*hit glow the brightest']);
+      text(0, from[1] - 48, ['*A particle comes in', 'from outside the tank']);
+      if (labelled) text(hx + (right ? 1 : -1) * 13 * k, middle, ['*Loose electrons', 'are pulled up'], `class="on"${right ? '' : ' text-anchor="end"'}`);
     }
-    c.restore();
-
-    // Walls, drawn over the contents
-    c.strokeStyle = INK;
-    c.lineWidth = 2;
-    plate(0);
-    c.lineWidth = 2;
-    for (const v of [top, bottom]) { c.beginPath(); c.ellipse(ox, v, rx, ry, 0, 0, 7); c.stroke(); }
-    c.beginPath();
-    for (const side of [-1, 1]) { c.moveTo(ox + side * rx, top); c.lineTo(ox + side * rx, bottom); }
-    c.stroke();
-    if (glow(surface)) burst(...at(hit.x, hit.y, 0), 1 - glow(surface), rx * 0.5, '#f26a9a');
-    // A small flash at the surface for every electron that arrives
-    for (const [electrons, color] of [[hit.freed1, COLORS[0]], [hit.freed2, COLORS[1]], [hit.later, COLORS[2]]]) {
-      if (now === Infinity) break;
-      c.fillStyle = c.strokeStyle = color;
-      c.lineWidth = 1.5;
-      for (const e of electrons) {
-        const age = (now - toClock(e.at - hit.time)) / 0.35;
-        if (age < 0 || age > 1) continue;
-        const [u, v] = at(e.x, e.y, 0);
-        c.globalAlpha = 1 - age;
-        c.beginPath(); c.arc(u, v, 3, 0, 7); c.fill();
-        c.beginPath(); c.arc(u, v, 3 + 8 * age, 0, 7); c.stroke();
-      }
-      c.globalAlpha = 1;
-    }
-
-    // Size
-    const left = ox - rx - 12;
-    c.strokeStyle = INK;
-    c.lineWidth = 1.5;
-    c.beginPath();
-    c.moveTo(left - 5, top); c.lineTo(left + 5, top); c.moveTo(left, top); c.lineTo(left, bottom); c.moveTo(left - 5, bottom); c.lineTo(left + 5, bottom);
-    c.stroke();
-    const label = '1.5 m';
-    c.textAlign = 'right';
-    c.lineWidth = 6;
-    c.strokeStyle = '#2fbf7a';
-    c.lineJoin = 'round';
-    c.strokeText(label, left - 8, (top + bottom) / 2);
-    c.fillStyle = INK;
-    c.fillText(label, left - 8, (top + bottom) / 2);
+    atHit(add, text, hx, hy);
+    inGas(add, text, hx, surface - 6);
+    howLight(add, text);
+    svg.innerHTML = parts.join('');
+    svg.setAttribute('aria-valuenow', Math.round(hit.depth));
+    svg.setAttribute('aria-valuetext', `${Math.round(hit.depth)} cm below the surface`);
   }
 
-  function drawLog() {
-    const W = Math.min(2400, log.clientWidth);
-    const H = Math.min(600, log.clientHeight);
-    if (W < 200 || H < 200) return;
-    const ratio = Math.min(2, window.devicePixelRatio || 1);
-    if (log.width !== Math.round(W * ratio) || log.height !== Math.round(H * ratio)) {
-      log.width = Math.round(W * ratio);
-      log.height = Math.round(H * ratio);
-    }
-    const c = log.getContext('2d');
-    c.setTransform(ratio, 0, 0, ratio, 0, 0);
-    c.clearRect(0, 0, W, H);
-    c.font = '15px "Familjen Grotesk", Arial, sans-serif';
-    c.textBaseline = 'middle';
-    c.fillStyle = c.strokeStyle = '#fff';
-
-    const left = 1, right = W - 1;
-    const px = (time) => left + (time / SPAN) * (right - left);
-    logView = { left, width: right - left };
-    const picked = hits.includes(hit) ? hit : null;
-    const time = clock === Infinity || clock < ARRIVE ? NaN : hit.time + toDetector(clock);
-
-    const laneTop = 100, lane = (H - 34 - laneTop) / 5;
-    const floor = H - 34;
-    // The chosen hit, and the one under the mouse
-    for (const [h, color] of [[near, 'rgb(255 255 255 / 0.1)'], [picked, 'rgb(255 255 255 / 0.2)']]) {
-      if (!h) continue;
-      const a = Math.max(left, px(h.time - 0.5)), b = Math.min(right, px(h.at + 0.5));
-      if (b <= a) continue;
-      c.fillStyle = color;
-      c.fillRect(a, 24, b - a, floor - 24);
-    }
-
-    const rows = [
-      { name: 'First flash', color: COLORS[0], marks: hits.map((h) => [h.time, h.first]), width: 2.5 },
-      { name: 'Electrons freed by it', color: COLORS[0], marks: EARLY },
-      { name: 'Second flash', color: COLORS[1], marks: hits.map((h) => [h.at, h.second]), width: 5 },
-      { name: 'Electrons freed by it', color: COLORS[1], marks: LATE },
-      { name: 'Delayed electrons', color: COLORS[2], marks: DELAYED },
-    ];
-
-    // How many signals over time, in finer steps where there is room
-    const fine = W > 450 ? 2 : 1; // bars per thousandth of a second
-    const gap = fine > 1 ? 0.5 : 1;
-    const bins = Array.from({ length: SPAN * fine }, () => [0, 0, 0, 0, 0]);
-    rows.forEach((row, i) => { for (const [at] of row.marks) bins[Math.min(SPAN * fine - 1, Math.floor(at * fine))][i] += 1; });
-    const busiest = Math.max(...bins.map((counts) => counts.reduce((sum, n) => sum + n)));
-    const most = busiest;
-    c.fillStyle = '#fff';
-    c.textAlign = 'left';
-    c.fillText('Number of signals', left, 11);
-    c.textAlign = 'right';
-    c.fillText(`up to ${busiest}`, right, 11);
-    const base = 90, tall = 62;
-    bins.forEach((counts, bin) => {
-      let y = base;
-      for (const i of [4, 3, 2, 1, 0]) {
-        const h = (counts[i] / most) * tall;
-        c.fillStyle = rows[i].color;
-        c.fillRect(px(bin / fine) + gap, y - h, px(1 / fine) - px(0) - 2 * gap, h);
-        y -= h;
-      }
-    });
-    c.lineWidth = 1.5;
-    c.beginPath(); c.moveTo(left, base); c.lineTo(right, base); c.stroke();
-
-    // One row for every type of signal
-    rows.forEach(({ name, color, marks, width }, i) => {
-      const y = laneTop + lane * (i + 1);
-      const room = lane - 25;
-      c.fillStyle = '#fff';
-      c.textAlign = 'left';
-      c.fillText(name, left, y - lane + 14);
-      c.textAlign = 'right';
-      c.fillText(String(marks.length), right, y - lane + 14);
-      c.strokeStyle = '#fff';
-      c.lineWidth = 1;
-      c.globalAlpha = 0.45;
-      c.beginPath(); c.moveTo(left, y); c.lineTo(right, y); c.stroke();
-      c.globalAlpha = 1;
-      c.fillStyle = color;
-      for (const [at, size] of marks) {
-        if (width) {
-          c.fillRect(px(at) - width / 2, y - room * size, width, room * size);
-        } else {
-          // Higher up is bigger
-          c.globalAlpha = 0.75;
-          c.beginPath(); c.arc(px(at), y - 5 - (room - 6) * size, 1.8, 0, 7); c.fill();
-          c.globalAlpha = 1;
-        }
-      }
-    });
-
-    if (picked && time <= SPAN) {
-      c.lineWidth = 2;
-      c.beginPath(); c.moveTo(px(time), 24); c.lineTo(px(time), floor); c.stroke();
-    }
-
-    c.fillStyle = '#fff';
-    for (let v = 0; v <= SPAN; v += 10) {
-      const text = String(v);
-      const half = c.measureText(text).width / 2 + 1;
-      c.textAlign = 'center';
-      c.fillText(text, Math.max(half, Math.min(W - half, px(v))), floor + 14);
-    }
-  }
-
-  const back = document.getElementById('log-back');
-  const next = document.getElementById('log-next');
-  const about = document.getElementById('log-hit');
-  function tell() {
-    back.disabled = chosen === 0;
-    next.disabled = chosen === hits.length - 1;
-    const line = hits.includes(hit)
-      ? `Hit ${chosen + 1} of ${hits.length}: ${wait().toFixed(1)} thousandths of a second between the flashes.`
-      : 'You made this hit yourself, so it isn’t on the timeline.';
-    if (about.textContent !== line) about.textContent = line;
-
-    const step = clock < ARRIVE ? 0 : clock < ARRIVE + Math.min(FLASH, (wait() * SLOW) / 2) ? 1 : clock < surfaceAt() ? 2 : clock < surfaceAt() + FLASH ? 3 : 4;
-    steps.forEach((li, i) => li.toggleAttribute('data-now', clock < finishedAt() && i === step));
-    const text = clock < surfaceAt() + FLASH
-      ? 'Measuring…'
-      : `This wait was ${wait().toFixed(1)} thousandths of a second, so the hit was ${Math.round(hit.depth)} cm deep.`;
-    if (result.textContent !== text) result.textContent = text;
-  }
-
-  function request() {
-    if (queued || !visible) return;
-    queued = true;
-    requestAnimationFrame((time) => {
-      queued = false;
-      clock += Math.min(0.05, (time - last) / 1000);
-      last = time;
-      if (clock >= finishedAt()) clock = Infinity;
-      draw();
-      drawLog();
-      tell();
-      if (clock !== Infinity) request();
-    });
-  }
-
-  function send(x, y, depth) {
-    const second = 0.6 + 0.4 * Math.random();
-    play(simulate({ x, y, depth, time: 0, second, early: 5 + Math.floor(8 * Math.random()), late: Math.round(180 * second), delayed: 70 }));
-  }
-  function play(which) {
-    hit = which;
-    if (hits.includes(hit)) chosen = hits.indexOf(hit);
-    started = true;
-    clock = calm ? Infinity : 0;
-    last = performance.now();
-    request();
-  }
-  function sendAnywhere() {
-    const r = 54 * Math.sqrt(Math.random());
-    const a = 2 * Math.PI * Math.random();
-    send(r * Math.cos(a), r * Math.sin(a), 18 + 118 * Math.random());
-  }
-  document.getElementById('tank-send').addEventListener('click', sendAnywhere);
-
-  const stepBy = (by) => {
-    const to = hits[chosen + by];
-    if (to) play(to);
+  // The two close-ups: a circle, with lines from the spot in the tank (tx, ty) to its edges
+  // On a phone the close-ups are below the tank, so there it's numbers instead of lines.
+  const lens = ({ x, y, r }, tx, ty) => {
+    const circle = `<g transform="translate(${f(x)} ${f(y)}) scale(${(r / 100).toFixed(3)})"><circle class="lens" r="100"/>`;
+    if (at.small) return circle;
+    const far = Math.hypot(tx - x, ty - y), toward = Math.atan2(ty - y, tx - x), open = Math.acos(Math.min(1, r / far));
+    return [-1, 1].map((side) => `<line class="zoom" x1="${f(tx)}" y1="${f(ty)}" x2="${f(x + r * Math.cos(toward + side * open))}" y2="${f(y + r * Math.sin(toward + side * open))}"/>`).join('') + circle;
   };
-  back.addEventListener('click', () => stepBy(-1));
-  next.addEventListener('click', () => stepBy(1));
-  const nearest = (e) => {
-    const time = ((e.clientX - log.getBoundingClientRect().left - logView.left) / logView.width) * SPAN;
-    const far = (h) => Math.max(h.time - time, time - h.at, 0);
-    return hits.reduce((a, b) => (far(b) < far(a) ? b : a));
-  };
-  log.addEventListener('click', (e) => { if (logView) play(nearest(e)); });
-  log.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || !logView) return;
-    const h = nearest(e);
-    if (h !== near) { near = h; request(); }
-  });
-  log.addEventListener('pointerleave', () => { near = null; request(); });
+  const number = (n, x, y) => `<circle cx="${f(x)}" cy="${f(y)}" r="11" fill="#fff"/><text class="number" x="${f(x)}" y="${f(y + 5)}">${n}</text>`;
+  const electron = (x, y) => `<circle cx="${x}" cy="${y}" r="6" fill="#fff"/><path class="minus" d="M${x - 3} ${y}h6"/>`;
 
-  const turn = (dx, dy) => { yaw += dx; tilt = Math.max(6, Math.min(50, tilt + dy)); request(); };
-  draggable(tank, {
-    move(x, y, dx, dy) { turn(-dx * 0.4, dy * 0.3); },
-    tap(x, y) {
-      if (!view) return;
-      // Place the hit on the upright plane through the middle of the tank.
-      const box = tank.getBoundingClientRect();
-      const across = Math.max(-58, Math.min(58, (x - box.left - view.ox) / view.s));
-      const depth = (y - box.top - view.mid) / (view.s * view.ct) + DEPTH / 2;
-      send(across * view.cy, -across * view.sy, Math.max(8, Math.min(DEPTH - 8, depth)));
-    },
+  const arrow = (x1, y1, x2, y2, name = 'go') => {
+    const far = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / far, uy = (y2 - y1) / far;
+    return `<path class="${name}" d="M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}M${f(x2 - 6 * ux - 4 * uy)} ${f(y2 - 6 * uy + 4 * ux)}L${f(x2)} ${f(y2)}L${f(x2 - 6 * ux + 4 * uy)} ${f(y2 - 6 * uy - 4 * ux)}"/>`;
+  };
+  // A pair of xenon atoms, Xe2. It trembles, because it falls apart again soon. The picture is drawn again while
+  // the hit moves, so the trembling has to go on from where it was.
+  const duo = (x, y, size, letters) => {
+    const high = size * Math.sqrt(1 - 0.75 ** 2);
+    return `<g class="lit"><path class="atom tremble" style="animation-delay:-${Math.round((performance.now() + x * 47 + y * 31 + 9999) % 900)}ms" d="M${x} ${f(y - high)}A${size} ${size} 0 1 0 ${x} ${f(y + high)}A${size} ${size} 0 1 0 ${x} ${f(y - high)}Z"/>`
+      + (letters ? `<text class="xe" x="${x}" y="${y + letters * 0.36}" style="font-size:${letters}px">Xe<tspan dy="${letters * 0.22}" font-size="75%">2</tspan></text>` : '') + '</g>';
+  };
+  const blob = (x, y, size) => `<circle cx="${x}" cy="${y}" r="${size * 2.6}" fill="url(#glow)" opacity=".6"/>${duo(x, y, size, size > 8 ? 12 : 0)}`;
+
+  // At the hit: a xenon atom shoots off through the others. Some lose an electron, others give off light.
+  function atHit(add, text, hx, hy) {
+    add(lens(at.hit, hx, hy));
+    add('<path class="track" d="M-66 -67L-61 -25"/><circle cx="-67" cy="-72" r="5.5" fill="#fff"/>');
+    add('<circle class="ghost" cx="-59" cy="-4" r="16"/>');
+    add('<path class="way" d="M-43 2L-20 15L6 6L34 24L48 20"/>');
+    add('<circle class="atom" cx="65" cy="17" r="17"/><text class="xe" x="65" y="22">Xe</text>');
+    for (const [x, y] of [[-26, -13], [10, -22], [42, -14]]) {
+      add(`<circle class="ion" cx="${x}" cy="${y}" r="12.5"/><text class="xe small" x="${x}" y="${y + 4}">Xe<tspan dy="-4">+</tspan></text>`);
+      add(electron(x + 13, y - 17) + arrow(x + 13, y - 26, x + 13, y - 42, 'up'));
+    }
+    add(blob(-42, 38, 10) + wave(-50, 50, -0.6, 1, 24, 3.6));
+    add(blob(0, 42, 10) + wave(0, 55, 0, 1, 30, 3.6));
+    add(`${blob(40, 50, 10)}${wave(47, 62, 0.45, 1, 20, 3.6)}</g>`);
+    const { x, y, r } = at.hit;
+    if (at.small) {
+      const left = x + r + (at.W < 310 ? 8 : 14);
+      add(number(1, left + 11, y - 66));
+      text(left, y - 32, at.W < 340 ? ['*It bumps into', '*an atom.', 'That hits others.', 'Some lose an', 'electron, others', 'give off light.'] : ['*It bumps into', '*a xenon atom.', 'That one shoots off', 'and hits others.', 'Some lose an', 'electron, others', 'give off light.']);
+    } else text(0, y + r + 26, ['*It bumps into a xenon atom.', 'That one shoots off and hits', 'others. Some lose an electron', '(Xe+), others give off light', '(the waves): a small flash.']);
+  }
+
+  // In the gas: the electrons speed up, and make atoms light up all the way.
+  function inGas(add, text, tx, ty) {
+    add(lens(at.gas, tx, ty));
+    add('<path fill="#fff" opacity=".13" d="M-94 34A100 100 0 0 0 94 34Z"/><path class="level" d="M-94 34H94"/>');
+    add('<text class="word" x="-74" y="28">gas</text><text class="word" x="-70" y="49">liquid</text>');
+    for (const [x, low, high] of [[-42, 66, -62], [-2, 76, -74], [38, 66, -62]]) {
+      add(electron(x, low) + arrow(x, low - 10, x, 42));
+      // The dots are further and further apart, because it goes faster and faster.
+      for (let y = 28, gap = 4; y > high; y -= gap, gap += 0.9) add(`<circle cx="${x}" cy="${f(y)}" r="1.7" fill="#fff"/>`);
+      for (const [n, y] of [[0, 10], [1, -22], [2, -54]]) {
+        const side = n % 2 ? -1 : 1;
+        add(blob(x, y, 5.5) + wave(x + side * 11, y - 3, side, -0.6, 22, 3));
+      }
+    }
+    add('</g>');
+    const { x, y, r } = at.gas;
+    if (at.small) {
+      const left = x + r + (at.W < 310 ? 8 : 14);
+      add(number(2, left + 11, y - 66));
+      text(left, y - 32, at.W < 340 ? ['*In the gas', '*they speed up.', 'Atom after atom', 'lights up: a much', 'brighter flash.'] : ['*In the gas the', '*electrons speed up.', 'They make atoms', 'light up all the way:', 'a second, much', 'brighter flash.']);
+    } else text(x - r, y + r + 26, ['*In the gas they speed up.', 'They make atoms light up all the', 'way: a second, brighter flash.']);
+  }
+
+  // How xenon gives off light: a hit atom and another one form a pair, and when that splits the light comes out.
+  function howLight(add, text) {
+    const { x, y, size } = at.light;
+    text(x, y, ['*How xenon gives off light']);
+    add(`<g transform="translate(${f(x)} ${f(y + 40)}) scale(${size.toFixed(3)})">`);
+    const xe = (cx) => `<circle class="atom" cx="${cx}" cy="0" r="15"/><text class="xe" x="${cx}" y="5">Xe</text>`;
+    add(`<circle cx="17" cy="0" r="26" fill="url(#glow)" opacity=".5"/><g class="lit">${xe(17)}</g><path class="ink" d="M39 0h10M44 -5v10"/>${xe(71)}`);
+    add(arrow(93, 0, 111, 0, 'ink') + `<circle cx="145" cy="0" r="36" fill="url(#glow)" opacity=".5"/>${duo(145, 0, 15, 13)}` + arrow(178, 0, 196, 0, 'ink'));
+    add(`${xe(217)}${xe(255)}${wave(236, -13, 0.55, -1, 26, 3.6)}</g>`);
+    text(x, y + 82, at.small ? ['A hit atom pairs up with another one.', 'When they split, light comes out.'] : ['A hit atom pairs up with another', 'one. When they split, light', 'comes out.']);
+  }
+
+  function put(x, depth) {
+    hit.x = Math.max(-RADIUS + 14, Math.min(RADIUS - 14, x));
+    hit.depth = Math.max(18, Math.min(DEPTH - 12, depth));
+    draw();
+  }
+  function resize() { layout(); svg.setAttribute('viewBox', `0 0 ${at.W} ${at.H}`); svg.style.height = `${at.H}px`; draw(); }
+
+  let moved = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const spot = (x, y) => { const b = svg.getBoundingClientRect(); return [(x - b.left - at.cx) / at.k, (y - b.top - at.surface) / at.k]; };
+  let grab;
+  draggable(svg, {
+    start(x, y) { moved = true; const p = spot(x, y); grab = [hit.x - p[0], hit.depth - p[1]]; },
+    move(x, y) { const p = spot(x, y); put(p[0] + grab[0], p[1] + grab[1]); },
+    tap(x, y) { moved = true; const p = spot(x, y); if (Math.abs(p[0]) < RADIUS && p[1] > 0 && p[1] < DEPTH + 8) put(...p); },
   });
-  tank.addEventListener('keydown', (e) => {
-    const step = { ArrowLeft: [6, 0], ArrowRight: [-6, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key];
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); sendAnywhere(); }
+  svg.addEventListener('keydown', (e) => {
+    const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key];
     if (!step) return;
-    e.preventDefault();
-    turn(...step);
+    e.preventDefault(); moved = true; put(hit.x + step[0], hit.depth + step[1]);
   });
-
-  const sizes = new ResizeObserver(request);
-  sizes.observe(tank);
-  sizes.observe(log);
-  const inSight = { tank: false, log: false };
-  new IntersectionObserver(([entry]) => {
-    inSight.log = entry.isIntersecting;
-    visible = inSight.tank || inSight.log;
-    request();
-  }).observe(log);
-  new IntersectionObserver(([entry]) => {
-    inSight.tank = entry.isIntersecting;
-    visible = inSight.tank || inSight.log;
-    last = performance.now();
-    request();
-  }).observe(tank);
-
-  // The first hit waits until the steps can be read along with it: all of them, or as many as
-  // fit on the screen together with most of the tank.
-  const startWhenReadable = () => {
-    if (!started) {
-      const box = tank.getBoundingClientRect();
-      const screen = window.innerHeight;
-      const most = 0.6 * Math.min(box.height, screen);
-      // A bit less will do here, so that a quick scroll doesn't skip past the right moment.
-      if (Math.min(box.bottom, screen) - Math.max(box.top, 0) < 0.6 * most) return;
-      if (box.bottom > screen && box.height < screen) return;
-      const ends = [...steps].map((li) => li.getBoundingClientRect().bottom);
-      // Three steps are enough when the tank and all of them don't fit on the screen together.
-      if (ends[4] - box.top > screen) ends.length = 3;
-      if (ends.some((end) => end > screen && end - box.bottom <= screen - most)) return;
-      play(hit);
-    }
-    window.removeEventListener('scroll', startWhenReadable);
-    window.removeEventListener('resize', startWhenReadable);
-  };
-  window.addEventListener('scroll', startWhenReadable, { passive: true });
-  window.addEventListener('resize', startWhenReadable);
-  document.fonts.ready.then(startWhenReadable);
-  document.fonts.ready.then(request);
-  tell();
+  resize();
+  new ResizeObserver(() => { if (Math.min(1400, svg.clientWidth) !== at.W) resize(); }).observe(svg);
+  // Until someone touches it, the hit wanders slowly while it's on screen, to show that it can be moved.
+  let begin = 0, seen = false;
+  function wander(now) {
+    if (moved || !seen) return;
+    begin ||= now;
+    const t = (now - begin) / 1000;
+    put(24 - 34 * Math.sin(t * 0.45), 104 - 30 * Math.sin(t * 0.7));
+    requestAnimationFrame(wander);
+  }
+  new IntersectionObserver(([e]) => {
+    if (e.isIntersecting && !seen) requestAnimationFrame(wander);
+    seen = e.isIntersecting;
+  }).observe(svg);
 }

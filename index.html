@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=2b9c37dccd" />
+    <link rel="stylesheet" href="styles.css?v=f34d01762b" />
   </head>
   <body>
     <header class="top">
@@ -92,41 +92,19 @@
           <div>
             <h3>My research: searching for dark matter</h3>
             <p>I do my master’s project together with Nikhef, the Dutch institute for particle physics, and the international XENONnT collaboration.</p>
-            <p>Most of the matter in the universe is invisible. It’s called dark matter, and nobody knows what it is made of. The XENONnT experiment in Italy tries to find out with a big tank of liquid xenon under a mountain. If a bit of dark matter ever bumps into the xenon, the tank should notice. This is how I’d explain what happens then.</p>
+            <p>Most of the matter in the universe is invisible. It’s called dark matter, and nobody knows what it is made of. The XENONnT experiment in Italy tries to find out with a big tank of liquid xenon under a mountain. If a bit of dark matter ever bumps into the xenon, the tank should notice. This is what happens then.</p>
           </div>
         </div>
         <div class="views">
-          <ol id="tank-steps">
-            <li><strong>Bump.</strong> A particle hits a xenon atom.</li>
-            <li><strong>First flash.</strong> The bump gives off a tiny flash of light and knocks some electrons loose.</li>
-            <li><strong>The wait.</strong> An electric field pulls the electrons up to the surface.</li>
-            <li><strong>Second flash.</strong> They light up at the top. The sensors that glow brightest are right above the hit.</li>
-            <li><strong>Afterglow.</strong> Both flashes free extra electrons all through the tank. Long after that, delayed ones still pop up at the surface.</li>
-          </ol>
-          <p class="ask">Tap anywhere in the tank to see what happens when a particle hits it.</p>
-          <canvas id="tank" tabindex="0" role="img" aria-label="A see-through tank of liquid xenon. Press Enter to send in a particle, or use the arrow keys to turn the tank."></canvas>
-          <h3 class="ask" id="log-title">What else happened around it?</h3>
-          <div class="log">
-            <canvas id="log" role="img" aria-label="Timeline with three simulated hits. A bar chart counts the signals over time. Below it there is one row each for the first flash, the electrons freed by it, the second flash, the electrons freed by it, and the delayed electrons. Use the buttons below to step from hit to hit."></canvas>
-            <p class="unit">Time in thousandths of a second</p>
-            <div class="step">
-              <button type="button" id="log-back">Previous hit</button>
-              <button type="button" id="log-next">Next hit</button>
-              <p id="log-hit"></p>
-            </div>
-          </div>
-          <div class="outcome">
-            <p>It works like lightning and thunder: the longer the wait between the two, the further away it was.</p>
-            <p id="tank-result" aria-live="polite"></p>
-            <button type="button" id="tank-send">Send another particle</button>
-          </div>
-          <p class="viewer">Everyone who works on the experiment uses the same software, which sorts every signal into a type. I made an event viewer to check whether it gets that right. To judge that, you need to see what came before a signal and where in the tank it happened, and the viewer shows both right away. That’s how I found out that the sorting could be better, and it gave me clues for new rules. Any improvement there can help everyone who uses the data. This is a small version of it. Tap a hit to play it in the tank.</p>
+          <p class="ask">Drag the hit through the tank, and everything moves with it.</p>
+          <svg id="tank" tabindex="0" role="slider" aria-label="Depth of the hit in a tank of liquid xenon. A particle from outside bumps into a xenon atom, which gives off a small flash of light and loose electrons. The electrons are pulled up, and give a much brighter flash in the gas at the top." aria-valuemin="18" aria-valuemax="137" aria-valuenow="104"></svg>
         </div>
-        <p class="note">Simulated data, slowed down almost 2,000 times. The delayed electrons play faster. Drag to turn the tank.<span class="touch-only"> Hold it briefly first to tilt it.</span></p>
+        <p class="note">The layer of gas and the groups of electrons are drawn larger than they really are.<span class="touch-only"> Hold the hit briefly first to move it up or down.</span></p>
         <div class="row rest">
           <div>
             <article>
               <h3>Data science and machine learning</h3>
+              <p>Everyone who works on the experiment uses the same software, which sorts every signal into a type. I made an event viewer to check whether it gets that right. To judge that, you need to see what came before a signal and where in the tank it happened, and the viewer shows both right away. That’s how I found out that the sorting could be better, and it gave me clues for new rules. Any improvement there can help everyone who uses the data.</p>
               <p>In my master’s project I work as a data scientist on real data from the XENONnT detector, in the search for dark matter. I use what I know about visualisation to show and analyse that data in a new way, so that other scientists working on it can see more of the context at once. In the second part of my thesis I’ll use neural networks on it.</p>
               <p>Applying those to physics is what interests me most. I finished a <a href="https://ocasys.rug.nl/current/catalog/course/WMPH054-05">course on deep learning in physics</a> with a 10 out of 10. For the project, four of us rebuilt a published neural network that recognises waves in clouds of extremely cold atoms, and improved on it.</p>
             </article>
@@ -284,7 +262,7 @@
 
     <script src="drag.js?v=6a12c07b97"></script>
     <script src="script.js?v=b85ce4e4cc"></script>
-    <script src="detector.js?v=a2c443e342"></script>
+    <script src="detector.js?v=107f71b5f8"></script>
     <script src="solar.js?v=17646810ce"></script>
   </body>
 </html>
