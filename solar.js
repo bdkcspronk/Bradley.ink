@@ -16,10 +16,6 @@
     Venus: [0.72333566, 0.00677672, 3.39467605, 181.9790995, 131.60246718, 76.67984255, 0.0000039, -0.00004107, -0.0007889, 58517.81538729, 0.00268329, -0.27769418],
     Earth: [1.00000261, 0.01671123, -0.00001531, 100.46457166, 102.93768193, 0, 0.00000562, -0.00004392, -0.01294668, 35999.37244981, 0.32327364, 0],
     Mars: [1.52371034, 0.0933941, 1.84969142, -4.55343205, -23.94362959, 49.55953891, 0.00001847, 0.00007882, -0.00813131, 19140.30268499, 0.44441088, -0.29257343],
-    Jupiter: [5.202887, 0.04838624, 1.30439695, 34.39644051, 14.72847983, 100.47390909, -0.00011607, -0.00013253, -0.00183714, 3034.74612775, 0.21252668, 0.20469106],
-    Saturn: [9.53667594, 0.05386179, 2.48599187, 49.95424423, 92.59887831, 113.66242448, -0.0012506, -0.00050991, 0.00193609, 1222.49362201, -0.41897216, -0.28867794],
-    Uranus: [19.18916464, 0.04725744, 0.77263783, 313.23810451, 170.9542763, 74.01692503, -0.00196176, -0.00004397, -0.00242939, 428.48202785, 0.40805281, 0.04240589],
-    Neptune: [30.06992276, 0.00859048, 1.77004347, -55.12002969, 44.96476227, 131.78422574, 0.00026291, 0.00005105, 0.00035372, 218.45945325, -0.32241464, -0.00508664],
   };
   // a, e, inclination, node, argument of perihelion, mean anomaly, epoch.
   const dwarfs = {
@@ -28,13 +24,10 @@
 
   // Mean radius (km). At one scale the Sun would hide everything or the planets would vanish, so
   // the sizes are logarithmic, counted from 100 km: every step of ten times larger adds as much.
-  const radius = { Sun: 695700, Mercury: 2440, Venus: 6052, Earth: 6371, Mars: 3390, Ceres: 470, Jupiter: 69911, Saturn: 58232, Uranus: 25362, Neptune: 24622 };
+  const radius = { Sun: 695700, Mercury: 2440, Venus: 6052, Earth: 6371, Mars: 3390, Ceres: 470 };
   const size = (name) => Math.log(radius[name] / 100) / Math.log(radius.Sun / 100); // the Sun is 1
-  // The members of each group, with the years of trail to draw when that one is the centre.
-  const groups = {
-    inner: { Sun: 4.6, Mercury: 1.2, Venus: 2, Earth: 2, Mars: 3.76, Ceres: 4.6 },
-    outer: { Sun: 165, Jupiter: 23.7, Saturn: 58.9, Uranus: 84, Neptune: 165 },
-  };
+  // The bodies, with the years of trail to draw when that one is the centre.
+  const years = { Sun: 4.6, Mercury: 1.2, Venus: 2, Earth: 2, Mars: 3.76, Ceres: 4.6 };
 
   function orbit(a, e, incl, node, peri, M) {
     M = (M % 360) * RAD;
@@ -75,7 +68,6 @@
     const runButton = document.getElementById('sky-run');
     const nowButton = document.getElementById('sky-now');
 
-    let group = 'inner';
     let centre = 'Earth';
     let offset = 0; // milliseconds away from the real present
     let yaw = 0;
@@ -90,13 +82,6 @@
     let last = 0;
     let dots = [];
     let W = 0, H = 0;
-
-    for (const input of document.querySelectorAll('input[name="planets"]')) {
-      input.addEventListener('change', () => {
-        group = input.value;
-        choose(group === 'inner' ? 'Earth' : 'Neptune');
-      });
-    }
 
     function choose(name) {
       centre = name;
@@ -116,14 +101,14 @@
     // time, so a trail only gains points at its head and loses them at its tail.
     function compute() {
       const end = Date.now() + offset;
-      const span = Math.min(groups[group][centre] * 365.25 * DAY, end - EARLIEST);
-      if (trails.group !== group || trails.centre !== centre) {
-        trails = Object.keys(groups[group]).map((name) => {
+      const span = Math.min(years[centre] * 365.25 * DAY, end - EARLIEST);
+      if (trails.centre !== centre) {
+        trails = Object.keys(years).map((name) => {
           // 120 points in the shorter of the two orbits involved.
           const a = Math.min(...[name, centre].filter((n) => n !== 'Sun').map((n) => shape(n)[0]));
           return { name, step: name === centre ? Infinity : (365.25 * DAY * a ** 1.5) / 120, first: 0, points: [] };
         });
-        Object.assign(trails, { group, centre });
+        trails.centre = centre;
       }
       for (const trail of trails) {
         trail.head = from(trail.name, end);
@@ -176,17 +161,16 @@
     // may pass in front of another, just not through it.
     const closest = {};
     function closestPairs(names) {
-      const key = [group, centre].join();
-      if (closest[key]) return closest[key];
+      if (closest[centre]) return closest[centre];
       const pairs = names.flatMap((p, i) => names.slice(0, i).map((q, j) => ({ i, j, gap: Infinity, big: Math.max(size(p), size(q)), little: Math.min(size(p), size(q)) })));
-      const step = (group === 'inner' ? 3 : 20) * DAY;
+      const step = 3 * DAY;
       for (let t = Math.min(Date.now(), LATEST - step); t <= LATEST; t += step) {
         const places = names.map((name) => spread(from(name, t)));
         for (const pair of pairs) {
           pair.gap = Math.min(pair.gap, Math.hypot(...places[pair.i].map((v, k) => v - places[pair.j][k])));
         }
       }
-      return closest[key] = pairs;
+      return closest[centre] = pairs;
     }
 
     // A place in the space of the picture, where the square root shortens every distance.
@@ -355,7 +339,7 @@
       canvas.setAttribute('aria-label', `The solar system with ${line}, ${dateText.textContent}. Arrow keys turn the view, Enter puts the next body in the centre.`);
 
       // The hand points at a body away from the middle.
-      const target = dots.find((d) => d.name === (group === 'inner' ? 'Mars' : 'Saturn'));
+      const target = dots.find((d) => d.name === 'Mars');
       hint.style.transform = `translate(${W / 2 + target.x}px, ${H / 2 + target.y}px)`;
       hint.classList.add('ready');
     }
@@ -378,7 +362,7 @@
         queued = false;
         if (running) {
           // One full trail length passes in about 40 seconds.
-          offset += (Math.min(50, now - last) / 40000) * groups[group][centre] * 365.25 * DAY;
+          offset += (Math.min(50, now - last) / 40000) * years[centre] * 365.25 * DAY;
           if (Date.now() + offset > LATEST) { offset = LATEST - Date.now(); setRunning(false); }
           stale = true;
         }
@@ -426,7 +410,7 @@
       const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] }[e.key];
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        const names = Object.keys(groups[group]);
+        const names = Object.keys(years);
         hint.hidden = true;
         choose(names[(names.indexOf(centre) + 1) % names.length]);
       }
