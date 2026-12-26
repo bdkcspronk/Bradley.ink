@@ -501,9 +501,28 @@
     inSight.tank = entry.isIntersecting;
     visible = inSight.tank || inSight.log;
     last = performance.now();
-    if (entry.intersectionRatio > 0.5 && !started) play(hit);
     request();
-  }, { threshold: [0, 0.6] }).observe(tank);
+  }).observe(tank);
+
+  // The first hit waits until the steps can be read along with it: all of them, or as many as
+  // fit on the screen together with most of the tank.
+  const startWhenReadable = () => {
+    if (!started) {
+      const box = tank.getBoundingClientRect();
+      const screen = window.innerHeight;
+      const most = 0.6 * Math.min(box.height, screen);
+      // A bit less will do here, so that a quick scroll doesn't skip past the right moment.
+      if (Math.min(box.bottom, screen) - Math.max(box.top, 0) < 0.6 * most) return;
+      const ends = [...steps].map((li) => li.getBoundingClientRect().bottom);
+      if (ends.some((end) => end > screen && end - box.bottom <= screen - most)) return;
+      play(hit);
+    }
+    window.removeEventListener('scroll', startWhenReadable);
+    window.removeEventListener('resize', startWhenReadable);
+  };
+  window.addEventListener('scroll', startWhenReadable, { passive: true });
+  window.addEventListener('resize', startWhenReadable);
+  document.fonts.ready.then(startWhenReadable);
   document.fonts.ready.then(request);
   tell();
 }
