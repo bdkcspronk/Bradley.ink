@@ -69,7 +69,8 @@
   function start() {
     const canvas = document.getElementById('sky');
     const ctx = canvas.getContext('2d');
-    const list = document.getElementById('centres');
+    const centreText = document.getElementById('sky-centre');
+    const hint = document.getElementById('sky-hint');
     const dateText = document.getElementById('sky-date');
     const runButton = document.getElementById('sky-run');
     const nowButton = document.getElementById('sky-now');
@@ -81,7 +82,6 @@
     // Seen from the north, with north up. 0 is straight down on the orbits, -180 straight up.
     // Tall phone screens get a rounder view.
     let pitch = window.innerWidth < 700 ? -58 : -76;
-    let root = true; // draw the square root of distances
     let trails = [];
     let running = false;
     let visible = false;
@@ -91,35 +91,15 @@
     let dots = [];
     let W = 0, H = 0;
 
-    function buttons() {
-      list.querySelectorAll('label').forEach((label) => label.remove());
-      for (const name of Object.keys(groups[group])) {
-        const label = document.createElement('label');
-        const input = document.createElement('input');
-        const text = document.createElement('span');
-        Object.assign(input, { type: 'radio', name: 'centre', value: name, checked: name === centre });
-        input.addEventListener('change', () => choose(name));
-        text.textContent = name;
-        label.append(input, text);
-        list.append(label);
-      }
-    }
     for (const input of document.querySelectorAll('input[name="planets"]')) {
       input.addEventListener('change', () => {
         group = input.value;
-        centre = group === 'inner' ? 'Earth' : 'Neptune';
-        buttons();
-        choose(centre);
+        choose(group === 'inner' ? 'Earth' : 'Neptune');
       });
     }
-    for (const input of document.querySelectorAll('input[name="distances"]')) {
-      input.addEventListener('change', () => { root = input.value === 'root'; request(); });
-    }
-    buttons();
 
     function choose(name) {
       centre = name;
-      list.querySelector(`input[value="${name}"]`).checked = true;
       stale = true;
       request();
     }
@@ -196,7 +176,7 @@
     // may pass in front of another, just not through it.
     const closest = {};
     function closestPairs(names) {
-      const key = [group, centre, root].join();
+      const key = [group, centre].join();
       if (closest[key]) return closest[key];
       const pairs = names.flatMap((p, i) => names.slice(0, i).map((q, j) => ({ i, j, gap: Infinity, big: Math.max(size(p), size(q)), little: Math.min(size(p), size(q)) })));
       const step = (group === 'inner' ? 3 : 20) * DAY;
@@ -211,7 +191,7 @@
 
     // A place in the space of the picture, where the square root shortens every distance.
     function spread(p) {
-      const by = root ? 1 / Math.sqrt(Math.max(1e-9, Math.hypot(...p))) : 1;
+      const by = 1 / Math.sqrt(Math.max(1e-9, Math.hypot(...p)));
       return p.map((v) => v * by);
     }
 
@@ -237,7 +217,7 @@
       // bends orbits around the centre when they are seen from the side.
       const flatten = ([u, v, w]) => {
         const near = 1 / Math.max(0.3, 1 - w / (4 * reach));
-        const bend = root ? 1 / Math.sqrt(Math.max(1e-9, Math.hypot(u, v) * near)) : 1;
+        const bend = 1 / Math.sqrt(Math.max(1e-9, Math.hypot(u, v) * near));
         return [u * near * bend, v * near * bend, near];
       };
 
@@ -293,7 +273,7 @@
         const line = [];
         turnedPoints.forEach((p, i) => {
           const q = turnedPoints[i - 1];
-          if (q && root) {
+          if (q) {
             const move = Math.hypot(p[0] - q[0], p[1] - q[1]);
             const extra = Math.min(12, Math.floor(move / (0.12 * Math.min(Math.hypot(p[0], p[1]), Math.hypot(q[0], q[1])) + 1e-9)));
             for (let k = 1; k <= extra; k++) {
@@ -370,7 +350,14 @@
       const date = new Date(Date.now() + offset);
       dateText.textContent = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
       nowButton.disabled = offset === 0;
-      canvas.setAttribute('aria-label', `The solar system seen with ${centre} held still, ${dateText.textContent}. Arrow keys turn the view.`);
+      const line = `${centre} in the centre`;
+      if (centreText.textContent !== line) centreText.textContent = line;
+      canvas.setAttribute('aria-label', `The solar system with ${line}, ${dateText.textContent}. Arrow keys turn the view, Enter puts the next body in the centre.`);
+
+      // The hand points at a body away from the middle.
+      const target = dots.find((d) => d.name === (group === 'inner' ? 'Mars' : 'Saturn'));
+      hint.style.transform = `translate(${W / 2 + target.x}px, ${H / 2 + target.y}px)`;
+      hint.classList.add('ready');
     }
 
     // A plain disc, with a thin dark edge that sets it apart from what is behind it.
@@ -418,18 +405,31 @@
       pitch = Math.max(-180, Math.min(0, pitch + dy));
       request();
     };
+    function bodyAt(left, top) {
+      const hit = dots.map((d) => ({ d, r: Math.hypot(d.x - left + W / 2, d.y - top + H / 2) })).sort((a, b) => a.r - b.r)[0];
+      return hit && hit.r < Math.max(24, hit.d.r + 6) ? hit.d.name : null;
+    }
+    canvas.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse' && !e.buttons) canvas.style.cursor = bodyAt(e.offsetX, e.offsetY) ? 'pointer' : '';
+    });
     draggable(canvas, {
       move(x, y, dx, dy) { turn(dx * 0.35, -dy * 0.35); },
       tap(tapX, tapY) {
         const box = canvas.getBoundingClientRect();
-        const x = tapX - box.left - W / 2;
-        const y = tapY - box.top - H / 2;
-        const hit = dots.map((d) => ({ d, r: Math.hypot(d.x - x, d.y - y) })).sort((a, b) => a.r - b.r)[0];
-        if (hit && hit.r < Math.max(24, hit.d.r + 6)) choose(hit.d.name);
+        const name = bodyAt(tapX - box.left, tapY - box.top);
+        if (!name) return;
+        hint.hidden = true;
+        choose(name);
       },
     });
     canvas.addEventListener('keydown', (e) => {
       const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, 5], ArrowDown: [0, -5] }[e.key];
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const names = Object.keys(groups[group]);
+        hint.hidden = true;
+        choose(names[(names.indexOf(centre) + 1) % names.length]);
+      }
       if (!step) return;
       e.preventDefault();
       turn(...step);
@@ -447,6 +447,9 @@
       if (visible) draw();
     }).observe(canvas);
     new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; last = performance.now(); request(); }).observe(canvas);
+    // The hand shows up once most of the picture is on the screen, and stops for good after a tap or a few tries.
+    new IntersectionObserver(([entry]) => hint.classList.toggle('seen', entry.isIntersecting), { threshold: 0.7 }).observe(canvas);
+    hint.lastElementChild.addEventListener('animationend', () => { hint.hidden = true; });
     setInterval(() => { if (!running) { stale = true; request(); } }, 60000);
   }
 }

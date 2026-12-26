@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=db673d143e" />
+    <link rel="stylesheet" href="styles.css?v=d537a31bd7" />
   </head>
   <body>
     <header class="top">
@@ -230,6 +230,8 @@
         </div>
         <div class="demo">
           <canvas id="sky" tabindex="0" role="img" aria-label="The solar system seen with Earth held still"></canvas>
+          <p id="sky-centre" aria-live="polite"></p>
+          <div id="sky-hint" aria-hidden="true"><i></i><svg viewBox="0 0 24 24"><path d="M9 3.5a1.6 1.6 0 0 1 3.2 0v6.7a1.5 1.5 0 0 1 2.9.4 1.45 1.45 0 0 1 2.8.7 1.4 1.4 0 0 1 2.6.9V16c0 3.6-2.2 6-5.6 6h-1.4c-2.2 0-3.6-.9-4.8-2.7L5 14.6c-.7-1.1.6-2.3 1.7-1.5L9 14.8z" /></svg></div>
           <div class="icons">
             <p class="readout" id="sky-date"></p>
             <button type="button" id="sky-run" aria-label="Play" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M7 4v16l13-8z" /><path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg></button>
@@ -242,18 +244,8 @@
             <label><input type="radio" name="planets" value="inner" checked /><span>Inner planets and Ceres</span></label>
             <label><input type="radio" name="planets" value="outer" /><span>Outer planets</span></label>
           </fieldset>
-          <div class="pair">
-            <p class="hold">Distances:</p>
-            <fieldset>
-              <legend>Distances</legend>
-              <label><input type="radio" name="distances" value="root" checked /><span>Square root</span></label>
-              <label><input type="radio" name="distances" value="real" /><span>To scale</span></label>
-            </fieldset>
-          </div>
-          <p class="hold">Hold still:</p>
-          <fieldset id="centres"><legend>Body at the centre</legend></fieldset>
         </div>
-        <p class="note">Drag to turn the view<span class="touch-only"> (hold briefly first to tilt it)</span>, or tap a body to hold it still. The colour shows the direction of motion: the stronger the colour, the faster, and nearly white is slow. The square root pulls far bodies in, and bends the orbits when you look along their plane. The sizes of the Sun and planets are on a logarithmic scale, because next to the real Sun most planets would be too small to see. The demo uses simplified orbits.</p>
+        <p class="note">Drag to turn the view<span class="touch-only"> (hold briefly first to tilt it)</span>, or tap a body to put it in the centre. The colour shows the direction of motion: the stronger the colour, the faster, and nearly white is slow. Distances are drawn as their square root. That pulls far bodies in, and bends the orbits when you look along their plane. The sizes of the Sun and planets are on a logarithmic scale, because next to the real Sun most planets would be too small to see. The demo uses simplified orbits.</p>
         <details class="note">
           <summary>Everything you can set in the full version</summary>
           <dl>
@@ -297,6 +289,6 @@
     <script src="drag.js?v=6a12c07b97"></script>
     <script src="script.js?v=55a83e9093"></script>
     <script src="detector.js?v=4585dbd6cd"></script>
-    <script src="solar.js?v=083f9b838c"></script>
+    <script src="solar.js?v=6f442fc182"></script>
   </body>
 </html>
