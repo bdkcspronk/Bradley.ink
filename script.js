@@ -201,7 +201,7 @@ function build() {
   el('title', {}, swap).textContent = other;
   const icon = el('g', { transform: `translate(${66 * px} ${first.h + label * 0.65 + 8}) scale(${px})` }, swap);
   el('rect', { class: 'grab', x: -16, y: -20, width: 44, height: 44 }, icon);
-  el('path', { class: 'arrows', d: 'M-9 -4H8M4 -8L8 -4L4 0M9 4H-8M-4 0L-8 4L-4 8' }, icon);
+  for (const name of ['arrows edge', 'arrows']) el('path', { class: name, d: 'M-9 -4H8M4 -8L8 -4L4 0M9 4H-8M-4 0L-8 4L-4 8' }, icon);
   swap.addEventListener('click', swapLens);
   swap.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' && e.key !== ' ') return;

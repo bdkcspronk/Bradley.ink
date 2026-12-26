@@ -63,8 +63,10 @@ h1 {
 #bench text.start { text-anchor: start; }
 .swap { cursor: pointer; }
 .swap .arrows { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.swap .edge { stroke: var(--emerald); stroke-width: 8; }
 #bench .grab { fill: transparent; }
-#bench text { font-size: var(--label, 15px); fill: var(--ink); text-anchor: middle; }
+/* The outline keeps the names readable where rays run behind them. */
+#bench text { font-size: var(--label, 15px); fill: var(--ink); text-anchor: middle; paint-order: stroke; stroke: var(--emerald); stroke-width: 0.42em; stroke-linejoin: round; }
 #bench [role="slider"] { cursor: ew-resize; outline: none; }
 #bench .lamp { cursor: move; }
 /* A finger can scroll the page here; drag.js claims the other moves. */
