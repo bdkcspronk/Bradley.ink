@@ -111,7 +111,7 @@ function build() {
   const part = (name, get, set, extra = '') => {
     const g = el('g', { role: 'slider', tabindex: 0, 'aria-label': `${name} position`, 'aria-valuemin': 0, 'aria-valuemax': w / 10, class: extra });
     drag(g, get, set, extra === 'lamp');
-    return { g, get };
+    return { g, get, set };
   };
   const between = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
   const first = lenses[0];
@@ -162,7 +162,7 @@ function drag(g, get, set, eager) {
   let offset;
   draggable(g, {
     eager,
-    start(x, y) { const p = at(x, y); offset = { x: get().x - p.x, y: get().y - p.y }; },
+    start(x, y) { stopShow(); const p = at(x, y); offset = { x: get().x - p.x, y: get().y - p.y }; },
     move(x, y) { const p = at(x, y); set(p.x + offset.x, p.y + offset.y); draw(); },
   });
   g.addEventListener('keydown', (e) => {
@@ -219,7 +219,48 @@ document.getElementById('reset').addEventListener('click', () => {
   n = 1.5187;
   reset();
 });
-narrow.addEventListener('change', reset);
+
+// Until someone touches the demo, the lamp, the lens and the screen take turns moving a little from side to side,
+// to show that they can be moved.
+const show = { on: !window.matchMedia('(prefers-reduced-motion: reduce)').matches, visible: false, held: false, turn: 0, time: -1200, last: 0, home: null };
+const MOVE = 2600, REST = 500; // thousandths of a second
+
+function stopShow() { show.on = false; }
+
+function playShow(now) {
+  if (!show.on || !show.visible) return;
+  requestAnimationFrame(playShow);
+  const passed = Math.min(50, now - show.last);
+  show.last = now;
+  if (show.held) return;
+  show.time += passed;
+  if (show.time < 0) return;
+  const { get, set } = parts[show.turn];
+  show.home ||= { x: get().x, y: get().y };
+  const u = Math.min(1, show.time / MOVE);
+  set(show.home.x + 34 * Math.sin(2 * Math.PI * u) * Math.sin(Math.PI * u), show.home.y);
+  draw();
+  if (u === 1) Object.assign(show, { turn: (show.turn + 1) % parts.length, time: -REST, home: null });
+}
+
+{
+  const demo = document.querySelector('.bench');
+  for (const type of ['click', 'keydown', 'input', 'focusin']) demo.addEventListener(type, stopShow);
+  // It waits for a finger that may only be scrolling past.
+  demo.addEventListener('pointerdown', () => { show.held = true; });
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { show.held = false; });
+  new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting === show.visible) return;
+    show.visible = entry.isIntersecting;
+    show.last = performance.now();
+    if (show.visible) requestAnimationFrame(playShow);
+  }, { threshold: 0.3 }).observe(svg);
+}
+
+narrow.addEventListener('change', () => {
+  reset();
+  Object.assign(show, { time: -REST, home: null });
+});
 // Only a new width matters. On a phone the height also changes when the address bar slides away.
 let lastWidth = window.innerWidth;
 window.addEventListener('resize', () => {
