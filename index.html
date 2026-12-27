@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=f34d01762b" />
+    <link rel="stylesheet" href="styles.css?v=54c533f898" />
   </head>
   <body>
     <header class="top">
@@ -35,13 +35,16 @@
         <p class="lead">Do you need an illustration for your research or another project, one that’s detailed and physically accurate? I can faithfully recreate your setup, or program a simulation of the physics behind it. I do all of it myself, so you only have to explain it once. <a href="#contact">Tell me about your project</a>.</p>
 
         <div class="bench">
-          <div class="demo">
-            <svg id="bench" role="group" aria-label="Interactive optical bench: a lamp sends rays through glass lenses onto a screen"></svg>
-            <div class="icons">
-              <button type="button" id="reset" aria-label="Reset" title="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M5.6 7.2A8 8 0 1 1 4 12" /><path d="M3.2 3.4v6.4h6.4z" /></svg></button>
+          <div class="camera">
+            <div class="demo">
+              <svg id="bench" role="group" aria-label="Interactive optical bench: an LED shines through a slide, and a lens makes an image of the slide on a camera sensor"></svg>
             </div>
+            <figure class="shot">
+              <canvas id="photo" role="img" aria-label="The photo on the sensor: an eye chart, blurry or sharp depending on the lens and where the parts are"></canvas>
+              <figcaption>The photo the sensor takes <button type="button" id="reset" aria-label="Reset" title="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M5.6 7.2A8 8 0 1 1 4 12" /><path d="M3.2 3.4v6.4h6.4z" /></svg></button></figcaption>
+            </figure>
           </div>
-          <p class="note">The bars show how much light lands on each part of the screen. A normal lens bends the outer rays too much, so the light never comes together in one point. That’s called spherical aberration. Swap it for an aspheric lens and all the light lands on one spot. Every ray is traced through crown glass with Snell’s law at 546&nbsp;nm, the green light of a mercury lamp.</p>
+          <p class="note">Move the parts to focus the photo. A normal lens bends the outer rays too much, so the letters stay blurry. That’s called spherical aberration. Swap it for an aspheric lens and the middle gets sharp. Everything is traced through crown glass, for red, green and blue light, with the size of a real camera sensor and the beam angle of a real LED.</p>
         </div>
       </section>
 
@@ -125,7 +128,7 @@
             <p>I later rebuilt it to run in the browser, on the graphics card. This is a faithful recreation too: it works with actual stock parts from Edmund Optics, made of the real types of glass, light sources that follow the light distribution of a real LED, and a simulation of a real camera sensor.</p>
             <figure>
               <a href="assets/raytracer-lamps-1600.webp"><img src="assets/raytracer-lamps-900.webp" srcset="assets/raytracer-lamps-900.webp 900w, assets/raytracer-lamps-1600.webp 1600w" sizes="(max-width: 700px) 92vw, 1200px" width="1600" height="1708" loading="lazy" alt="Above, the light in an optical setup, seen from the side: a green and a pink lamp shine on a monkey head, their light turns white where it crosses, and a small part of it goes through an opening and a lens to a sensor. Below, the photo the sensor takes: a cartoon monkey with a blue hat, with a green shadow on one side and a pink one on the other" /></a>
-              <figcaption>Two lamps, a monkey, an achromat from Edmund Optics and a sensor, and the photo that the simulated sensor takes. The green lamp shines at 546 nm, like the one at the top of this page, and the pink one gives red and blue. Together they make white. In each shadow one lamp is blocked, so only the colour of the other is left.</figcaption>
+              <figcaption>Two lamps, a monkey, an achromat from Edmund Optics and a sensor, and the photo that the simulated sensor takes. The green lamp shines at 546 nm, and the pink one gives red and blue. Together they make white. In each shadow one lamp is blocked, so only the colour of the other is left.</figcaption>
             </figure>
             <details>
               <summary>Everything the raytracer can do</summary>
@@ -261,7 +264,7 @@
     </footer>
 
     <script src="drag.js?v=6a12c07b97"></script>
-    <script src="script.js?v=b85ce4e4cc"></script>
+    <script src="script.js?v=adbc0e3fe4"></script>
     <script src="detector.js?v=107f71b5f8"></script>
     <script src="solar.js?v=17646810ce"></script>
   </body>

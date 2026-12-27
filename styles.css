@@ -55,15 +55,24 @@ h1 {
 .lead { margin-top: 20px; padding: 0 var(--gutter) 0 var(--left); max-width: calc(62ch + var(--left) + var(--gutter)); }
 .lead + .lead { margin-top: 12px; }
 
-#bench { display: block; width: 100%; height: auto; margin-top: 12px; user-select: none; -webkit-user-select: none; }
-@media (min-width: 701px) { .bench .demo { margin: 0 var(--gutter) 0 var(--left); } .bench .icons { right: -10px; } }
+/* The optical bench, with next to it the photo that its sensor takes. On a phone that comes below. */
+.camera { display: grid; grid-template-columns: minmax(0, 1fr) clamp(260px, 27vw, 440px); gap: 0 clamp(24px, 3vw, 48px); align-items: center; margin-top: 12px; padding: 0 var(--gutter); }
+.shot { margin: 0; }
+.shot canvas { display: block; width: 100%; aspect-ratio: 4 / 3; background: var(--ink); }
+.shot figcaption { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; max-width: none; }
+.shot button { width: 44px; height: 44px; margin-right: -10px; padding: 10px; }
+.shot button svg { display: block; width: 24px; height: 24px; fill: currentColor; }
+.shot .line { fill: none; stroke: currentColor; stroke-width: 2.4; }
+@media (max-width: 700px) { .camera { grid-template-columns: minmax(0, 1fr); padding: 0; } .shot { margin: 12px var(--gutter) 0; } }
+#bench { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; }
 #bench .axis { stroke: var(--ink); stroke-dasharray: 14 5 2 5; opacity: 0.45; }
 #bench .lens { fill: var(--glass); stroke: var(--ink); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 #bench .solid { fill: var(--ink); }
 #bench .ray { fill: none; stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
-#bench .hit { fill: #fff; stroke: var(--ink); }
-#bench .bars { fill: #fff; }
-#bench text.start { text-anchor: start; }
+#bench .ray.white { stroke: #fff; }
+#bench .ray.faint { opacity: 0.3; }
+#bench .dome { fill: #fff; stroke: var(--ink); stroke-width: 1.5; }
+#bench :is(.frosted, .chip) { fill: #fff; }
 .swap { cursor: pointer; }
 .swap .arrows { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .swap .edge { stroke: var(--emerald); stroke-width: 8; }
