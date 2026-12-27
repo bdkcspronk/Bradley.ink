@@ -1,7 +1,7 @@
 'use strict';
 
-// One particle hit in a tank of liquid xenon, with everything that follows drawn at once, like a photo with a very
-// long exposure. Drag the hit and all of it moves along.
+// A particle hit in a tank of liquid xenon, with everything that follows shown at once: hit after hit in the same
+// spot, so the light keeps flying out and the electrons keep drifting up. Drag the hit and all of it moves along.
 // The size is the published one: 133 cm wide and 149 cm deep.
 {
   const RADIUS = 66.4, DEPTH = 148.6;
@@ -10,6 +10,13 @@
   const LIT = [255, 255, 255], DARK = [13, 85, 53];
   const mix = (c, a) => `rgb(${c.map((v, i) => Math.round(DARK[i] + (v - DARK[i]) * a)).join(' ')})`;
   const hit = { x: 24, depth: 104 };
+  // The picture has three layers: what changes with the hit, what flows all the time, and the close-ups.
+  const [still, flow, front] = ['still', 'flow', 'front'].map((name) => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', name);
+    return svg.appendChild(g);
+  });
+  let clock = 0; // seconds of flowing
 
   const sensors = [];
   for (let row = -6; row <= 6; row++) {
@@ -53,14 +60,24 @@
     return `<path class="wave" d="${d}" opacity="${f(opacity)}"/>`;
   }
 
+  const texts = (add) => (x, y, lines, more = '') => add(`<text ${more}>${lines.map((l, i) => `<tspan x="${f(x)}" y="${f(y + i * 21)}"${l.startsWith('*') ? ' font-weight="700"' : ''}>${l.replace('*', '')}</tspan>`).join('')}</text>`);
+  // The same wave, made once and then only moved, because there are many of them
+  const shapes = {};
+  function ripple(x, y, angle, long, high, opacity) {
+    const d = (shapes[`${long} ${high}`] ||= wave(0, 0, 1, 0, long, high).match(/ d="([^"]*)"/)[1]);
+    return `<path class="wave" d="${d}" transform="translate(${f(x)} ${f(y)}) rotate(${f((angle * 180) / Math.PI)})" opacity="${opacity.toFixed(2)}"/>`;
+  }
+  // From 0 to 1 while v goes from low to high
+  const ramp = (v, low, high) => Math.max(0, Math.min(1, (v - low) / (high - low)));
+
+  // Everything that only changes when the hit moves
   function draw() {
     const { W, H, small, k, rx, ry, cx, top, surface, bottom } = at;
     const hx = px(hit.x), hy = py(hit.depth);
     const parts = [];
     const add = (s) => parts.push(s);
+    const text = texts(add);
     const disc = (y, more) => `<ellipse cx="${f(cx)}" cy="${f(y)}" rx="${f(rx)}" ry="${f(ry)}" ${more}/>`;
-    const text = (x, y, lines, more = '') => add(`<text ${more}>${lines.map((l, i) => `<tspan x="${f(x)}" y="${f(y + i * 21)}"${l.startsWith('*') ? ' font-weight="700"' : ''}>${l.replace('*', '')}</tspan>`).join('')}</text>`);
-
 
     add(`<defs>
       <radialGradient id="glow"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#fff" stop-opacity=".95"/><stop offset=".55" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
@@ -83,44 +100,13 @@
     }
     add(disc(surface, 'class="surface"'));
 
-    // The light of the first flash
-    // It goes out in all directions, and weaker further away. Every wave is turned by the golden angle from the one
-    // before, like the seeds of a sunflower: spread all around, but never in rows.
-    const golden = Math.PI * (3 - Math.sqrt(5)), long = small ? 17 : 25, step = small ? 4.2 : 5.6, floor = bottom - 0.3 * ry;
-    const labelled = !small && hy - surface > 100, half = labelled ? (surface + hy) / 2 : 0;
-    for (let n = 0; n < 80; n++) {
-      const a = n * golden, dx = Math.cos(a), dy = Math.sin(a);
-      const gone = 7 * k + (n * n * step) / (n + 9); // the first ones start right at the flash
-      const x = hx + gone * dx, y = hy + gone * dy, x2 = x + long * dx, y2 = y + long * dy;
-      if (Math.abs(x2 - cx) > rx - 6 || y2 > floor || y2 < surface + 0.75 * ry) continue;
-      if (dy < 0 && Math.abs(x - hx) < 9 * k + 6) continue; // the electrons go up here
-      const side = hit.x < 0 ? 1 : -1, inLabel = (v, w) => labelled && side * (v - hx) > 0 && side * (v - hx) < 150 && w > half - 26 && w < half + 38;
-      if (inLabel(x, y) || inLabel(x2, y2)) continue;
-      const weak = 1 - gone / (small ? 220 : 380);
-      if (weak > 0.12) add(wave(x, y, dx, dy, long, small ? 2.6 : 3.6, weak));
-    }
-
-    // The electrons: the same cloud again and again on its way up, ever wider.
-    const rise = hit.depth * k;
-    const every = small ? 34 : 50;
-    const copies = Math.max(1, Math.floor((rise - 10) / every));
-    for (let n = 1; n <= copies; n++) {
-      const up = (n / (copies + 0.45)) * rise;
-      const wide = (0.9 + 7.6 * (up / (DEPTH * k))) * k;
-      for (let i = 0; i < 26; i++) {
-        const r = wide * Math.sqrt(chance(i, n)), a = 2 * Math.PI * chance(i, n + 40);
-        add(`<circle cx="${f(hx + r * Math.cos(a))}" cy="${f(hy - up + r * 0.8 * Math.sin(a))}" r="${f((small ? 1 : 1.4) + (small ? 0.5 : 0.7) * Math.min(1, up / (70 * k)))}" fill="#fff" opacity="${f(0.5 + 0.5 * (n / copies))}"/>`);
-      }
-    }
     // The two flashes
     add(`<ellipse cx="${f(hx)}" cy="${f(surface - 6)}" rx="${f(27 * k)}" ry="${f(12 * k)}" fill="url(#glow)"/>`);
-    for (const side of [-1.5, -0.75, 0, 0.75, 1.5]) add(wave(hx + side * 11 * k, surface - 8 * k, side * 0.5, -1, small ? 15 : 24, small ? 2.4 : 3.4));
-    add(`<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(13 * k)}" fill="url(#glow)"/></g>`);
+    add(`<circle cx="${f(hx)}" cy="${f(hy)}" r="${f(13 * k)}" fill="url(#glow)"/><circle class="ring" cx="${f(hx)}" cy="${f(hy)}" r="${small ? 17 : 22}"/></g>`);
     add(disc(top, 'class="rim"'));
     // The particle
     const from = small ? [Math.min(W - (W < 340 ? 62 : 74), at.right + 110), surface + 74] : [104, top + 118];
-    const way = Math.hypot(hx - from[0], hy - from[1]);
-    add(`<path class="track" d="M${f(from[0])} ${f(from[1])}L${f(hx - (9 * (hx - from[0])) / way)} ${f(hy - (9 * (hy - from[1])) / way)}"/>`);
+    at.from = from;
     add(`<circle cx="${f(from[0])}" cy="${f(from[1])}" r="${small ? 4 : 5.5}" fill="#fff"/>`);
 
     if (small) {
@@ -133,23 +119,89 @@
       const middle = (hy + surface) / 2, right = hit.x < 0;
       text(0, top - 12, ['*The sensors above the', '*hit glow the brightest']);
       text(0, from[1] - 48, ['*A particle comes in', 'from outside the tank']);
-      if (labelled) text(hx + (right ? 1 : -1) * 13 * k, middle, ['*Loose electrons', 'are pulled up'], `class="on"${right ? '' : ' text-anchor="end"'}`);
+      if (hy - surface > 100) text(hx + (right ? 1 : -1) * 13 * k, middle, ['*Loose electrons', 'are pulled up'], `class="on"${right ? '' : ' text-anchor="end"'}`);
     }
-    atHit(add, text, hx, hy);
-    inGas(add, text, hx, surface - 6);
-    howLight(add, text);
-    svg.innerHTML = parts.join('');
+    if (!small) add(zoom(at.hit, hx, hy) + zoom(at.gas, hx, surface - 6));
+    still.innerHTML = parts.join('');
+    run();
     svg.setAttribute('aria-valuenow', Math.round(hit.depth));
     svg.setAttribute('aria-valuetext', `${Math.round(hit.depth)} cm below the surface`);
   }
 
+  // Everything that flows: the light, the electrons and the particle that comes in
+  const golden = Math.PI * (3 - Math.sqrt(5));
+  function run() {
+    const { small, k, rx, ry, cx, surface, bottom, from } = at;
+    const hx = px(hit.x), hy = py(hit.depth);
+    const parts = [];
+    const add = (s) => parts.push(s);
+    add('<g clip-path="url(#inside)">');
+    // The first flash. It goes out in all directions, and weaker further away. Every wave is turned by the golden
+    // angle from the one before, like the seeds of a sunflower: spread all around, but never in rows.
+    const long = small ? 17 : 25, high = small ? 2.6 : 3.6, step = small ? 4.2 : 5.6, floor = bottom - 0.3 * ry;
+    const middle = (surface + hy) / 2, labelled = !small && hy - surface > 100, side = hit.x < 0 ? 1 : -1;
+    const born = Math.floor(clock * 7), since = clock * 7 - born;
+    for (let i = 0; i < 80; i++) {
+      const n = i + since, a = (((born - i) * golden) % (2 * Math.PI)), dx = Math.cos(a), dy = Math.sin(a);
+      const gone = 7 * k + (n * n * step) / (n + 9); // the first ones start right at the flash
+      const x = hx + gone * dx, y = hy + gone * dy, x2 = x + long * dx, y2 = y + long * dy;
+      // They fade out at the wall, the bottom and the surface, below the electrons, and behind the words.
+      let seen = Math.min(n, 1) * (1 - gone / (small ? 220 : 380));
+      seen *= ramp(rx - Math.abs(x2 - cx), 6, 22) * ramp(floor - y2, 0, 14) * ramp(y2 - surface - 0.75 * ry, 0, 14);
+      if (dy < 0) seen *= ramp(Math.abs(x - hx), 9 * k, 9 * k + 12);
+      if (labelled) {
+        for (const [v, w] of [[x, y], [x2, y2]]) {
+          const out = Math.max(-side * (v - hx), side * (v - hx) - 150, middle - 26 - w, w - middle - 38);
+          seen *= ramp(out, 0, 14);
+        }
+      }
+      if (seen > 0.06) add(ripple(x, y, a, long, high, seen));
+    }
+    // The electrons: cloud after cloud on its way up, ever wider
+    const rise = hit.depth * k, every = small ? 34 : 50, first = Math.floor(clock * 0.8), drift = clock * 0.8 - first;
+    for (let i = 0; (i + drift) * every < rise - 4; i++) {
+      const up = (i + drift) * every, wide = (0.9 + 7.6 * (up / (DEPTH * k))) * k, id = (first - i) % 1000;
+      let d = '';
+      for (let e = 0; e < 26; e++) {
+        const r = wide * Math.sqrt(chance(e, id)), a = 2 * Math.PI * chance(e, id + 40);
+        d += `M${f(hx + r * Math.cos(a))} ${f(hy - up + r * 0.8 * Math.sin(a))}h0`;
+      }
+      add(`<path class="cloud" d="${d}" stroke-width="${f((small ? 2 : 2.8) + (small ? 1 : 1.4) * Math.min(1, up / (70 * k)))}" opacity="${((0.5 + 0.5 * (up / rise)) * ramp(up, 0, 12)).toFixed(2)}"/>`);
+    }
+    // The second flash, in the gas
+    for (const [n, side] of [-1.5, -0.75, 0, 0.75, 1.5].entries()) {
+      const t = (clock * 1.1 + n * 0.382) % 1, size = Math.hypot(side * 0.5, 1), far = t * (small ? 12 : 20);
+      add(ripple(hx + side * 11 * k + (far * side * 0.5) / size, surface - 5 * k - far / size, Math.atan2(-1, side * 0.5), small ? 15 : 24, small ? 2.4 : 3.4, Math.min(1, 3 * t, 3 * (1 - t))));
+    }
+    add('</g>');
+    // The particle
+    const way = Math.hypot(hx - from[0], hy - from[1]);
+    add(`<path class="track" stroke-dashoffset="${f(-(clock * 40) % 10)}" d="M${f(from[0])} ${f(from[1])}L${f(hx - (9 * (hx - from[0])) / way)} ${f(hy - (9 * (hy - from[1])) / way)}"/>`);
+    // In the close-up of the gas an electron goes faster and faster.
+    flow.innerHTML = parts.join('');
+    for (const [n, dot] of [...front.querySelectorAll('.runner')].entries()) {
+      const t = (clock * 0.55 + n * 0.382) % 1;
+      dot.setAttribute('transform', `translate(0 ${f(30 - 100 * t * t)})`);
+      dot.setAttribute('opacity', Math.min(1, 8 * t, 8 * (1 - t)).toFixed(2));
+    }
+  }
+
+  // The two close-ups and how light is made. These stay the same wherever the hit is.
+  function drawFront() {
+    const parts = [];
+    const add = (s) => parts.push(s);
+    atHit(add, texts(add));
+    inGas(add, texts(add));
+    howLight(add, texts(add));
+    front.innerHTML = parts.join('');
+  }
+
   // The two close-ups: a circle, with lines from the spot in the tank (tx, ty) to its edges
   // On a phone the close-ups are below the tank, so there it's numbers instead of lines.
-  const lens = ({ x, y, r }, tx, ty) => {
-    const circle = `<g transform="translate(${f(x)} ${f(y)}) scale(${(r / 100).toFixed(3)})"><circle class="lens" r="100"/>`;
-    if (at.small) return circle;
+  const lens = ({ x, y, r }) => `<g transform="translate(${f(x)} ${f(y)}) scale(${(r / 100).toFixed(3)})"><circle class="lens" r="100"/>`;
+  const zoom = ({ x, y, r }, tx, ty) => {
     const far = Math.hypot(tx - x, ty - y), toward = Math.atan2(ty - y, tx - x), open = Math.acos(Math.min(1, r / far));
-    return [-1, 1].map((side) => `<line class="zoom" x1="${f(tx)}" y1="${f(ty)}" x2="${f(x + r * Math.cos(toward + side * open))}" y2="${f(y + r * Math.sin(toward + side * open))}"/>`).join('') + circle;
+    return [-1, 1].map((side) => `<line class="zoom" x1="${f(tx)}" y1="${f(ty)}" x2="${f(x + r * Math.cos(toward + side * open))}" y2="${f(y + r * Math.sin(toward + side * open))}"/>`).join('');
   };
   const number = (n, x, y) => `<circle cx="${f(x)}" cy="${f(y)}" r="11" fill="#fff"/><text class="number" x="${f(x)}" y="${f(y + 5)}">${n}</text>`;
   const electron = (x, y) => `<circle cx="${x}" cy="${y}" r="6" fill="#fff"/><path class="minus" d="M${x - 3} ${y}h6"/>`;
@@ -158,18 +210,17 @@
     const far = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / far, uy = (y2 - y1) / far;
     return `<path class="${name}" d="M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}M${f(x2 - 6 * ux - 4 * uy)} ${f(y2 - 6 * uy + 4 * ux)}L${f(x2)} ${f(y2)}L${f(x2 - 6 * ux + 4 * uy)} ${f(y2 - 6 * uy - 4 * ux)}"/>`;
   };
-  // A pair of xenon atoms, Xe2. It trembles, because it falls apart again soon. The picture is drawn again while
-  // the hit moves, so the trembling has to go on from where it was.
+  // A pair of xenon atoms, Xe2. It trembles, because it falls apart again soon. Not all of them at the same moment.
   const duo = (x, y, size, letters) => {
     const high = size * Math.sqrt(1 - 0.75 ** 2);
-    return `<g class="lit"><path class="atom tremble" style="animation-delay:-${Math.round((performance.now() + x * 47 + y * 31 + 9999) % 900)}ms" d="M${x} ${f(y - high)}A${size} ${size} 0 1 0 ${x} ${f(y + high)}A${size} ${size} 0 1 0 ${x} ${f(y - high)}Z"/>`
+    return `<g class="lit"><path class="atom tremble" style="animation-delay:-${Math.round((x * 47 + y * 31 + 9999) % 900)}ms" d="M${x} ${f(y - high)}A${size} ${size} 0 1 0 ${x} ${f(y + high)}A${size} ${size} 0 1 0 ${x} ${f(y - high)}Z"/>`
       + (letters ? `<text class="xe" x="${x}" y="${y + letters * 0.36}" style="font-size:${letters}px">Xe<tspan dy="${letters * 0.22}" font-size="75%">2</tspan></text>` : '') + '</g>';
   };
   const blob = (x, y, size) => `<circle cx="${x}" cy="${y}" r="${size * 2.6}" fill="url(#glow)" opacity=".6"/>${duo(x, y, size, size > 8 ? 12 : 0)}`;
 
   // At the hit: a xenon atom shoots off through the others. Some lose an electron, others give off light.
-  function atHit(add, text, hx, hy) {
-    add(lens(at.hit, hx, hy));
+  function atHit(add, text) {
+    add(lens(at.hit));
     add('<path class="track" d="M-66 -67L-61 -25"/><circle cx="-67" cy="-72" r="5.5" fill="#fff"/>');
     add('<circle class="ghost" cx="-59" cy="-4" r="16"/>');
     add('<path class="way" d="M-43 2L-20 15L6 6L34 24L48 20"/>');
@@ -190,8 +241,8 @@
   }
 
   // In the gas: the electrons speed up, and make atoms light up all the way.
-  function inGas(add, text, tx, ty) {
-    add(lens(at.gas, tx, ty));
+  function inGas(add, text) {
+    add(lens(at.gas));
     add('<path fill="#fff" opacity=".13" d="M-94 34A100 100 0 0 0 94 34Z"/><path class="level" d="M-94 34H94"/>');
     add('<text class="word" x="-74" y="28">gas</text><text class="word" x="-70" y="49">liquid</text>');
     for (const [x, low, high] of [[-42, 66, -62], [-2, 76, -74], [38, 66, -62]]) {
@@ -202,6 +253,7 @@
         const side = n % 2 ? -1 : 1;
         add(blob(x, y, 5.5) + wave(x + side * 11, y - 3, side, -0.6, 22, 3));
       }
+      add(`<g transform="translate(${x} 0)"><circle class="runner" r="4.5" fill="#fff"/></g>`);
     }
     add('</g>');
     const { x, y, r } = at.gas;
@@ -229,34 +281,56 @@
     hit.depth = Math.max(18, Math.min(DEPTH - 12, depth));
     draw();
   }
-  function resize() { layout(); svg.setAttribute('viewBox', `0 0 ${at.W} ${at.H}`); svg.style.height = `${at.H}px`; draw(); }
+  function resize() { layout(); svg.setAttribute('viewBox', `0 0 ${at.W} ${at.H}`); svg.style.height = `${at.H}px`; drawFront(); draw(); }
 
-  let moved = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
   const spot = (x, y) => { const b = svg.getBoundingClientRect(); return [(x - b.left - at.cx) / at.k, (y - b.top - at.surface) / at.k]; };
+  // While nobody touches it, the hit wanders slowly, to show that it can be moved. It starts again after a while.
+  const IDLE = 6; // seconds
+  let rested = IDLE, wandered = 0, home = null, held = false;
+  const touched = () => { rested = 0; home = null; };
   let grab;
   draggable(svg, {
-    start(x, y) { moved = true; const p = spot(x, y); grab = [hit.x - p[0], hit.depth - p[1]]; },
-    move(x, y) { const p = spot(x, y); put(p[0] + grab[0], p[1] + grab[1]); },
-    tap(x, y) { moved = true; const p = spot(x, y); if (Math.abs(p[0]) < RADIUS && p[1] > 0 && p[1] < DEPTH + 8) put(...p); },
+    // On the hit itself a finger always drags. Anywhere else it can also scroll the page.
+    eager(x, y) { const p = spot(x, y); return Math.hypot(p[0] - hit.x, p[1] - hit.depth) * at.k < 40; },
+    start(x, y) { touched(); const p = spot(x, y); grab = [hit.x - p[0], hit.depth - p[1]]; },
+    move(x, y) { touched(); const p = spot(x, y); put(p[0] + grab[0], p[1] + grab[1]); },
+    tap(x, y) { touched(); const p = spot(x, y); if (Math.abs(p[0]) < RADIUS && p[1] > 0 && p[1] < DEPTH + 8) put(...p); },
   });
+  svg.addEventListener('pointerdown', () => { held = true; });
+  for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { held = false; });
   svg.addEventListener('keydown', (e) => {
     const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key];
     if (!step) return;
-    e.preventDefault(); moved = true; put(hit.x + step[0], hit.depth + step[1]);
+    e.preventDefault(); touched(); put(hit.x + step[0], hit.depth + step[1]);
   });
   resize();
   new ResizeObserver(() => { if (Math.min(1400, svg.clientWidth) !== at.W) resize(); }).observe(svg);
-  // Until someone touches it, the hit wanders slowly while it's on screen, to show that it can be moved.
-  let begin = 0, seen = false;
-  function wander(now) {
-    if (moved || !seen) return;
-    begin ||= now;
-    const t = (now - begin) / 1000;
-    put(24 - 34 * Math.sin(t * 0.45), 104 - 30 * Math.sin(t * 0.7));
-    requestAnimationFrame(wander);
+
+  // Everything only moves while it's on screen.
+  let last = 0, seen = false, playing = false;
+  function play(now) {
+    playing = seen && !calm.matches;
+    if (!playing) { last = 0; return; }
+    requestAnimationFrame(play);
+    const passed = last ? Math.min(0.05, (now - last) / 1000) : 0;
+    last = now;
+    clock += passed;
+    rested = held || svg.matches(':focus-visible') ? 0 : rested + passed;
+    if (rested < IDLE) { run(); return; }
+    // From where the hit is now, gently onto its path
+    if (!home) { home = { ...hit }; wandered = 0; }
+    wandered += passed;
+    const on = ramp(wandered, 0, 4), part = on * on * (3 - 2 * on);
+    const x = 24 - 34 * Math.sin(wandered * 0.45), depth = 104 - 30 * Math.sin(wandered * 0.7);
+    put(home.x + (x - home.x) * part, home.depth + (depth - home.depth) * part);
   }
-  new IntersectionObserver(([e]) => {
-    if (e.isIntersecting && !seen) requestAnimationFrame(wander);
-    seen = e.isIntersecting;
+  const begin = () => { if (!seen || playing || calm.matches) return; playing = true; requestAnimationFrame(play); };
+  calm.addEventListener('change', begin);
+  new IntersectionObserver((entries) => {
+    const now = entries.at(-1).isIntersecting; // the newest one: a busy phone can report several at once
+    if (now === seen) return;
+    seen = now;
+    begin();
   }).observe(svg);
 }

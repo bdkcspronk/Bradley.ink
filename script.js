@@ -616,7 +616,8 @@ function playShow(now) {
   demo.addEventListener('pointerdown', () => { show.held = true; });
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { show.held = false; });
   for (const type of ['pointerdown', 'pointermove', 'pointerup']) demo.addEventListener(type, waitForRest);
-  new IntersectionObserver(([entry]) => {
+  new IntersectionObserver((entries) => {
+    const entry = entries.at(-1);
     if (entry.isIntersecting === show.visible) return;
     show.visible = entry.isIntersecting;
     show.last = performance.now();

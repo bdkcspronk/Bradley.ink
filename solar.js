@@ -430,9 +430,9 @@
       stale = true;
       if (visible) draw();
     }).observe(canvas);
-    new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; last = performance.now(); request(); }).observe(canvas);
+    new IntersectionObserver((entries) => { visible = entries.at(-1).isIntersecting; last = performance.now(); request(); }).observe(canvas);
     // The hand shows up once most of the picture is on the screen, and stops for good after a tap or a few tries.
-    new IntersectionObserver(([entry]) => hint.classList.toggle('seen', entry.isIntersecting), { threshold: 0.7 }).observe(canvas);
+    new IntersectionObserver((entries) => hint.classList.toggle('seen', entries.at(-1).isIntersecting), { threshold: 0.7 }).observe(canvas);
     hint.lastElementChild.addEventListener('animationend', () => { hint.hidden = true; });
     setInterval(() => { if (!running) { stale = true; request(); } }, 60000);
   }

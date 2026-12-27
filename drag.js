@@ -3,7 +3,7 @@
 // Dragging that leaves room for scrolling. With a finger, a quick swipe up or down scrolls the page. A sideways or
 // diagonal move drags, and so does any move after holding still for a moment. With a mouse, every move drags.
 // start(x, y) and move(x, y, dx, dy) get the position on the page, tap(x, y) a press without moving.
-// eager: touching it always drags, for small things that nobody scrolls on.
+// eager: touching it always drags, for small things that nobody scrolls on. A function eager(x, y) says so per place.
 function draggable(target, { start, move, tap, eager = false }) {
   const SLOP = 7; // pixels before a press counts as a move
   const HOLD = 220; // thousandths of a second
@@ -15,7 +15,7 @@ function draggable(target, { start, move, tap, eager = false }) {
     if (grip.dragging) return true;
     const dx = Math.abs(x - grip.x), dy = Math.abs(y - grip.y);
     if (Math.hypot(dx, dy) < SLOP) return undefined;
-    if (grip.finger && !eager && performance.now() - grip.since < HOLD && dx < 0.6 * dy) {
+    if (grip.finger && !grip.eager && performance.now() - grip.since < HOLD && dx < 0.6 * dy) {
       grip = null; // the page scrolls
       return false;
     }
@@ -30,7 +30,7 @@ function draggable(target, { start, move, tap, eager = false }) {
   target.addEventListener('pointerdown', (e) => {
     if (!e.isPrimary) { grip = null; return; } // two fingers: zooming
     if (e.button) return;
-    grip = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), finger: e.pointerType === 'touch', dragging: false };
+    grip = { id: e.pointerId, x: e.clientX, y: e.clientY, since: performance.now(), finger: e.pointerType === 'touch', eager: typeof eager === 'function' ? eager(e.clientX, e.clientY) : eager, dragging: false };
     target.setPointerCapture(e.pointerId);
   });
   target.addEventListener('pointermove', (e) => {
