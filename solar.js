@@ -65,6 +65,7 @@
     const centreText = document.getElementById('sky-centre');
     const hint = document.getElementById('sky-hint');
     const dateText = document.getElementById('sky-date');
+    const picker = document.getElementById('sky-pick');
     const runButton = document.getElementById('sky-run');
     const nowButton = document.getElementById('sky-now');
 
@@ -156,15 +157,17 @@
       }).join(' ')})`;
     }
 
-    // How close every pair gets, at the closest until the clock stops in 2050. That sets one size
+    // How close every pair gets, at the closest until the clock stops in 2050, from now or from the earliest date
+    // that was picked. That sets one size
     // for all that time, so that nothing grows or shrinks while it runs. Depth counts too: a body
     // may pass in front of another, just not through it.
-    const closest = {};
+    let closest = {};
+    let since = Date.now();
     function closestPairs(names) {
       if (closest[centre]) return closest[centre];
       const pairs = names.flatMap((p, i) => names.slice(0, i).map((q, j) => ({ i, j, gap: Infinity, big: Math.max(size(p), size(q)), little: Math.min(size(p), size(q)) })));
       const step = 3 * DAY;
-      for (let t = Math.min(Date.now(), LATEST - step); t <= LATEST; t += step) {
+      for (let t = Math.min(since, LATEST - step); t <= LATEST; t += step) {
         const places = names.map((name) => spread(from(name, t)));
         for (const pair of pairs) {
           pair.gap = Math.min(pair.gap, Math.hypot(...places[pair.i].map((v, k) => v - places[pair.j][k])));
@@ -383,6 +386,33 @@
 
     runButton.addEventListener('click', () => setRunning(!running));
     nowButton.addEventListener('click', () => { offset = 0; stale = true; setRunning(false); });
+
+    // A click on the date turns it into a field to pick another one.
+    const showPicker = (on) => { picker.hidden = !on; dateText.hidden = on; };
+    dateText.addEventListener('click', () => {
+      setRunning(false);
+      picker.value = new Date(Date.now() + offset).toISOString().slice(0, 10);
+      showPicker(true);
+      picker.focus();
+      // With a mouse the field stays free to type in. On a phone the calendar opens right away.
+      if (window.matchMedia('(pointer: coarse)').matches) try { picker.showPicker(); } catch { /* it opens with another tap */ }
+    });
+    picker.addEventListener('input', () => {
+      if (!picker.value || !picker.validity.valid) return; // still typing, or outside the range
+      const today = picker.value === new Date().toISOString().slice(0, 10);
+      const noon = Date.parse(`${picker.value}T12:00Z`);
+      offset = today ? 0 : noon - Date.now();
+      if (noon < since && !today) { since = EARLIEST; closest = {}; }
+      stale = true;
+      request();
+    });
+    picker.addEventListener('blur', () => showPicker(false));
+    picker.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter' && e.key !== 'Escape') return;
+      e.preventDefault(); // or Enter would open it again
+      showPicker(false);
+      dateText.focus();
+    });
 
     const turn = (dx, dy) => {
       yaw += dx;

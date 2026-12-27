@@ -12,7 +12,7 @@
     <meta property="og:url" content="https://bradley.ink/" />
     <meta property="og:image" content="https://bradley.ink/assets/share.png" />
     <link rel="preload" href="assets/fonts/familjen-grotesk.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="styles.css?v=5358b7cd41" />
+    <link rel="stylesheet" href="styles.css?v=a957b99a14" />
   </head>
   <body>
     <header class="top">
@@ -213,12 +213,13 @@
           <p id="sky-centre" aria-live="polite"></p>
           <div id="sky-hint" aria-hidden="true"><i></i><svg viewBox="0 0 24 24"><path d="M9 3.5a1.6 1.6 0 0 1 3.2 0v6.7a1.5 1.5 0 0 1 2.9.4 1.45 1.45 0 0 1 2.8.7 1.4 1.4 0 0 1 2.6.9V16c0 3.6-2.2 6-5.6 6h-1.4c-2.2 0-3.6-.9-4.8-2.7L5 14.6c-.7-1.1.6-2.3 1.7-1.5L9 14.8z" /></svg></div>
           <div class="icons">
-            <p class="readout" id="sky-date"></p>
+            <button type="button" class="readout" id="sky-date" title="Pick a date"></button>
+            <input type="date" id="sky-pick" aria-label="Date, from 1805 to 2049" min="1805-01-01" max="2049-12-31" hidden />
             <button type="button" id="sky-run" aria-label="Play" title="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="play" d="M7 4v16l13-8z" /><path class="pause" d="M6 4h4v16H6zM14 4h4v16h-4z" /></svg></button>
             <button type="button" id="sky-now" aria-label="Back to today" title="Back to today" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M5.6 7.2A8 8 0 1 1 4 12" /><path d="M3.2 3.4v6.4h6.4z" /></svg></button>
           </div>
         </div>
-        <p class="note">The Sun, Mercury, Venus, Earth, Mars and the dwarf planet Ceres. Drag to turn the view<span class="touch-only"> (hold briefly first to tilt it)</span>, or tap a body to put it in the centre. The colour shows which way a body moves, and the stronger the colour, the faster it goes. Distances and sizes are not to scale, because most planets would be too small to see. The demo uses simplified orbits.</p>
+        <p class="note">The Sun, Mercury, Venus, Earth, Mars and the dwarf planet Ceres. Drag to turn the view<span class="touch-only"> (hold briefly first to tilt it)</span>, or tap a body to put it in the centre. The colour shows which way a body moves, and the stronger the colour, the faster it goes. Distances and sizes are not to scale, because most planets would be too small to see. Click the date to pick another one, from 1805 to 2049. The demo uses simplified orbits.</p>
       </section>
 
       <section id="explain" class="row">
@@ -247,6 +248,6 @@
     <script src="drag.js?v=ef018fbcc0"></script>
     <script src="script.js?v=f90557c914"></script>
     <script src="detector.js?v=7b51a7a516"></script>
-    <script src="solar.js?v=ed44051ae6"></script>
+    <script src="solar.js?v=4881450062"></script>
   </body>
 </html>

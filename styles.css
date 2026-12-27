@@ -190,7 +190,9 @@ article details { margin-top: 12px; }
 .detector .rest { padding-top: 0; padding-bottom: clamp(48px, 7vw, 104px); }
 .orbits :focus-visible { outline-color: var(--emerald); }
 #sky { display: block; width: 100%; height: clamp(400px, 62vw, 780px); cursor: grab; }
-#sky-date { margin-right: 8px; white-space: nowrap; }
+#sky-date { width: auto; padding: 0; margin-right: 8px; white-space: nowrap; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+#sky-pick { height: 36px; padding: 0 6px; margin-right: 8px; border: 1px solid; border-radius: 4px; background: none; color: inherit; font: inherit; color-scheme: dark; pointer-events: auto; }
+#sky-pick[hidden], #sky-date[hidden] { display: none; }
 .orbits .demo { margin-top: 40px; overflow: hidden; }
 #sky-centre { position: absolute; top: 8px; left: var(--left); font-weight: 700; pointer-events: none; }
 @media (min-width: 701px) {
