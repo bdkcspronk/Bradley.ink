@@ -331,6 +331,7 @@
     const now = entries.at(-1).isIntersecting; // the newest one: a busy phone can report several at once
     if (now === seen) return;
     seen = now;
+    svg.classList.toggle('seen', seen); // the trembling pauses too
     begin();
   }).observe(svg);
 }
