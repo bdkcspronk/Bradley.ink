@@ -216,7 +216,47 @@
     return `<g class="lit"><path class="atom tremble" style="animation-delay:-${Math.round((x * 47 + y * 31 + 9999) % 900)}ms" d="M${x} ${f(y - high)}A${size} ${size} 0 1 0 ${x} ${f(y + high)}A${size} ${size} 0 1 0 ${x} ${f(y - high)}Z"/>`
       + (letters ? `<text class="xe" x="${x}" y="${y + letters * 0.36}" style="font-size:${letters}px">Xe<tspan dy="${letters * 0.22}" font-size="75%">2</tspan></text>` : '') + '</g>';
   };
-  const blob = (x, y, size) => `<circle cx="${x}" cy="${y}" r="${size * 2.6}" fill="url(#glow)" opacity=".6"/>${duo(x, y, size, size > 8 ? 12 : 0)}`;
+  // A pair that splits when it's pressed: two normal atoms are hidden behind it, and its light (from (x, y) of the
+  // wave, in the direction (dx, dy)) flies off, this far. Without light to show beforehand, shown is 0.
+  const pair = (x, y, size, letters, [wx, wy, dx, dy, long, high], shown = 1, apart = 0.45, far = 90) => {
+    const half = (side) => {
+      const cx = x + side * 0.75 * size;
+      return `<g class="half" opacity="0" data-side="${side}"><circle class="atom" cx="${cx}" cy="${y}" r="${size}"/>${letters ? `<text class="xe" x="${cx}" y="${y + size * 0.32}" style="font-size:${size * 0.9}px">Xe</text>` : ''}</g>`;
+    };
+    return `<g class="pair" data-apart="${apart * size}" data-way="${(dx * far) / Math.hypot(dx, dy)} ${(dy * far) / Math.hypot(dx, dy)}"><circle class="shine" cx="${x}" cy="${y}" r="${size * 2.6}" fill="url(#glow)" opacity=".6"/>`
+      + `${half(-1)}${half(1)}<g class="whole">${duo(x, y, size, letters)}</g><g class="photon" opacity="${shown}">${wave(wx, wy, dx, dy, long, high)}</g></g>`;
+  };
+  const blob = (x, y, size, light) => pair(x, y, size, size > 8 ? 12 : 0, light);
+
+  // Split a pair, let its light fly off, and put it back together.
+  function split(group) {
+    if (group.getAnimations({ subtree: true }).some((a) => a.id === 'split')) return;
+    const part = (name) => group.querySelector(`.${name}`);
+    const play = (element, frames) => element.animate(frames, { duration: 2200, id: 'split' });
+    play(part('whole'), [{ opacity: 0 }, { opacity: 0, offset: 0.86 }, { opacity: 1 }]);
+    play(part('shine'), [{ opacity: 1 }, { opacity: 0, offset: 0.2 }, { opacity: 0, offset: 0.8 }, { opacity: 0.6 }]);
+    for (const half of group.querySelectorAll('.half')) {
+      const apart = `translateX(${half.dataset.side * group.dataset.apart}px)`;
+      play(half, [
+        { opacity: 1, transform: 'none', easing: 'ease-out' }, { opacity: 1, transform: apart, offset: 0.14 },
+        { opacity: 1, transform: apart, offset: 0.64, easing: 'ease-in' }, { opacity: 1, transform: 'none', offset: 0.86 }, { opacity: 0, transform: 'none' },
+      ]);
+    }
+    const light = part('photon'), gone = `translate(${group.dataset.way.replace(' ', 'px, ')}px)`;
+    play(light, [
+      { opacity: 1, transform: 'none' }, { opacity: 1, offset: 0.25 }, { opacity: 0, transform: gone, offset: 0.45 },
+      { opacity: 0, transform: 'none', offset: 0.451 }, { opacity: 0, transform: 'none', offset: 0.88 }, { opacity: light.getAttribute('opacity'), transform: 'none' },
+    ]);
+  }
+  // The pair under a finger or the mouse, if any
+  function pairAt(x, y) {
+    let best = null, near = 24;
+    for (const group of front.querySelectorAll('.pair')) {
+      const b = group.querySelector('.whole').getBoundingClientRect(), away = Math.hypot(b.x + b.width / 2 - x, b.y + b.height / 2 - y);
+      if (away < near) { near = away; best = group; }
+    }
+    return best;
+  }
 
   // At the hit: a xenon atom shoots off through the others. Some lose an electron, others give off light.
   function atHit(add, text) {
@@ -229,9 +269,9 @@
       add(`<circle class="ion" cx="${x}" cy="${y}" r="12.5"/><text class="xe small" x="${x}" y="${y + 4}">Xe<tspan dy="-4">+</tspan></text>`);
       add(electron(x + 13, y - 17) + arrow(x + 13, y - 26, x + 13, y - 42, 'up'));
     }
-    add(blob(-42, 38, 10) + wave(-50, 50, -0.6, 1, 24, 3.6));
-    add(blob(0, 42, 10) + wave(0, 55, 0, 1, 30, 3.6));
-    add(`${blob(40, 50, 10)}${wave(47, 62, 0.45, 1, 20, 3.6)}</g>`);
+    add(blob(-42, 38, 10, [-50, 50, -0.6, 1, 24, 3.6]));
+    add(blob(0, 42, 10, [0, 55, 0, 1, 30, 3.6]));
+    add(`${blob(40, 50, 10, [47, 62, 0.45, 1, 20, 3.6])}</g>`);
     const { x, y, r } = at.hit;
     if (at.small) {
       const left = x + r + (at.W < 310 ? 8 : 14);
@@ -251,7 +291,7 @@
       for (let y = 28, gap = 4; y > high; y -= gap, gap += 0.9) add(`<circle cx="${x}" cy="${f(y)}" r="1.7" fill="#fff"/>`);
       for (const [n, y] of [[0, 10], [1, -22], [2, -54]]) {
         const side = n % 2 ? -1 : 1;
-        add(blob(x, y, 5.5) + wave(x + side * 11, y - 3, side, -0.6, 22, 3));
+        add(blob(x, y, 5.5, [x + side * 11, y - 3, side, -0.6, 22, 3]));
       }
       add(`<g transform="translate(${x} 0)"><circle class="runner" r="4.5" fill="#fff"/></g>`);
     }
@@ -271,7 +311,7 @@
     add(`<g transform="translate(${f(x)} ${f(y + 40)}) scale(${size.toFixed(3)})">`);
     const xe = (cx) => `<circle class="atom" cx="${cx}" cy="0" r="15"/><text class="xe" x="${cx}" y="5">Xe</text>`;
     add(`<circle cx="17" cy="0" r="26" fill="url(#glow)" opacity=".5"/><g class="lit">${xe(17)}</g><path class="ink" d="M39 0h10M44 -5v10"/>${xe(71)}`);
-    add(arrow(93, 0, 111, 0, 'ink') + `<circle cx="145" cy="0" r="36" fill="url(#glow)" opacity=".5"/>${duo(145, 0, 15, 13)}` + arrow(178, 0, 196, 0, 'ink'));
+    add(arrow(93, 0, 111, 0, 'ink') + pair(145, 0, 15, 13, [155, -14, 1, -0.45, 26, 3.6], 0, 0.27, 60) + arrow(178, 0, 196, 0, 'ink'));
     add(`${xe(217)}${xe(255)}${wave(236, -13, 0.55, -1, 26, 3.6)}</g>`);
     text(x, y + 82, at.small ? ['A hit atom pairs up with another one.', 'When they split, light comes out.'] : ['A hit atom pairs up with another', 'one. When they split, light', 'comes out.']);
   }
@@ -295,11 +335,24 @@
     eager(x, y) { const p = spot(x, y); return Math.hypot(p[0] - hit.x, p[1] - hit.depth) * at.k < 40; },
     start(x, y) { touched(); const p = spot(x, y); grab = [hit.x - p[0], hit.depth - p[1]]; },
     move(x, y) { touched(); const p = spot(x, y); put(p[0] + grab[0], p[1] + grab[1]); },
-    tap(x, y) { touched(); const p = spot(x, y); if (Math.abs(p[0]) < RADIUS && p[1] > 0 && p[1] < DEPTH + 8) put(...p); },
+    tap(x, y) {
+      touched();
+      const group = pairAt(x, y);
+      if (group) { split(group); return; }
+      const p = spot(x, y); if (Math.abs(p[0]) < RADIUS && p[1] > 0 && p[1] < DEPTH + 8) put(...p);
+    },
   });
   svg.addEventListener('pointerdown', () => { held = true; });
   for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, () => { held = false; });
+  svg.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'mouse' && !e.buttons) svg.style.cursor = pairAt(e.clientX, e.clientY) ? 'pointer' : '';
+  });
+  let turn = 0;
   svg.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      const all = front.querySelectorAll('.pair');
+      e.preventDefault(); touched(); split(all[turn++ % all.length]);
+    }
     const step = { ArrowLeft: [-5, 0], ArrowRight: [5, 0], ArrowUp: [0, -5], ArrowDown: [0, 5] }[e.key];
     if (!step) return;
     e.preventDefault(); touched(); put(hit.x + step[0], hit.depth + step[1]);
