@@ -58,6 +58,7 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 .hot{position:fixed;left:0;top:0;width:52px;height:52px;min-height:0;margin:-26px 0 0 -26px;padding:0;border-radius:50%;background:#0f3d2bd9;border:3px solid var(--lime);font-size:18px;display:grid;place-items:center}
 .hot[hidden],.free[hidden]{display:none}
 .free{position:fixed;left:0;top:0;pointer-events:none;background:var(--lime);color:#14301f;border-radius:8px;padding:7px 11px;font-size:13px;line-height:1.25;white-space:nowrap}.free b{display:block;font-size:15px}
+@media(max-width:700px){.free{padding:3px 7px;border-radius:6px;font-size:0}.free b{font-size:12px}}
 @media(max-width:700px){#light button{font-size:0;gap:0;padding:0 12px}#modes button{padding:0 12px}#plan.full{grid-template-columns:minmax(0,1fr);align-content:center;gap:18px;padding:76px 16px}#plan.full svg{height:calc(100dvh - 330px)}#plan.full dl{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#plan :is(dt,dd):nth-of-type(3){display:none}#plan.full:has(.bare) #note{grid-row:3;grid-column:1/-1}#plan dt{grid-row:1;font-size:14px}#plan dd{grid-row:2;margin:0;font-size:25px}#plan dd small{font-size:13px}}
 .off{opacity:0;pointer-events:none}
 </style></head><body>
@@ -158,7 +159,7 @@ const mirrors=info.mirrors.map(d=>{const n=new T.Vector3(...d.n).normalize(),q=n
   const v=new T.Vector3(),iq=q.clone().invert();for(let i=0;i<p.length;i+=3){v.set(p[i],p[i+1],p[i+2]).sub(c).applyQuaternion(iq);p.set([v.x,v.y,0],i)}
   e.setAttribute('position',new T.BufferAttribute(p,3));e.setAttribute('uv',new T.BufferAttribute(new Float32Array(p.length/3*2),2));
   const big=e.boundingSphere??(e.computeBoundingSphere(),e.boundingSphere),r=new Reflector(e,{textureWidth:big.radius>.5?1024:512,textureHeight:big.radius>.5?1024:512,clipBias:.002,multisample:4});
-  r.material.side=T.DoubleSide;r.position.copy(c).addScaledVector(n,.0015);r.quaternion.copy(q);r.name=d.name;(d.mine?stuff:house).add(r);return r});
+  r.material.side=T.DoubleSide;r.position.copy(c).addScaledVector(n,.0015);r.quaternion.copy(q);r.name=d.name;(d.mine===1?stuff:house).add(r);return r});
 await texDone;
 // light state
 let lampOn=false,mix=0,mixTo=0,both=0,bothTo=0;const env={};
@@ -173,7 +174,7 @@ const ghosts=new T.Group(),depthOnly=new T.MeshBasicMaterial({colorWrite:false,t
 for(const m of take.children){m.renderOrder=3;const g=new T.Mesh(m.geometry,depthOnly);g.renderOrder=2;ghosts.add(g)}
 const free3=Object.entries(info.take).map(([name,[a,z]])=>{const s=new T.Vector3(z[0]-a[0],z[2]-a[2],z[1]-a[1]).addScalar(.02),c=b((a[0]+z[0])/2,(a[1]+z[1])/2,(a[2]+z[2])/2);
   const l=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(s.x,s.y,s.z)),new T.LineBasicMaterial({color:0xd6e063,toneMapped:false,transparent:true}));l.position.copy(c);l.renderOrder=4;ghosts.add(l);
-  const x=document.createElement('div');x.className='free';x.hidden=true;const t=document.createElement('b');t.textContent=name;x.append(t,'Free to take over');$('hots').append(x);return{x,p:c.clone().setY(c.y+s.y*.22)}});
+  const x=document.createElement('div');x.className='free';x.hidden=true;const t=document.createElement('b');t.textContent=name;x.append(t,'Free to take over');$('hots').append(x);return{x,p:c.clone().setY(c.y+s.y*.22),top:c.clone().setY(c.y+s.y/2)}});
 const ghost=on=>{ghosts.visible=on;for(const m of take.children){const q=m.material;q.transparent=on;q.opacity=on?.6:1;q.needsUpdate=true}};
 // Empty room: hide the furniture and swap to the light baked without it.
 let empty=false,bare=false;
@@ -254,10 +255,10 @@ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 const zoom=k=>{if(mode==='in')fov=T.MathUtils.clamp(fov*k,24,74);else orb.d=T.MathUtils.clamp(orb.d*k,3.2,11);dirty=true};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(T.MathUtils.clamp(e.deltaY,-80,80)*.0016))},{passive:false});
 // controls
-const hide=()=>$('tip').classList.add('off');
+let tipT;const hide=()=>$('tip').classList.add('off'),hideSoon=()=>{clearTimeout(tipT);tipT=setTimeout(hide,9000)};
 const flip=()=>{lampOn=!lampOn;mixTo=lampOn?1:0;if(calm)mix=mixTo;$('sw').setAttribute('aria-pressed',lampOn);$('swt').textContent=lampOn?'Lamp off':'Lamp on';dirty=true;applyLight();setEnv()};
 $('sw').onclick=flip;
-$('em').onclick=()=>{empty=!empty;$('em').setAttribute('aria-pressed',empty);$('emt').textContent=empty?'Show furniture':'Hide furniture';setBare(empty);dirty=true};
+$('em').onclick=()=>{empty=!empty;$('em').setAttribute('aria-pressed',empty);$('emt').textContent=empty?'Show furniture':'Hide furniture';setBare(empty);if(empty&&view==='3d'){$('tip').textContent='Outlined furniture is free to take over.';$('tip').classList.remove('off');hideSoon()}else hide();dirty=true};
 // "walk" keeps the camera where it is, so leaving Photos lands on the same view in 3D.
 for(const x of $('modes').children)x.onclick=()=>{const m=x.dataset.m;if(m===view)return;location.hash=m==='plan'?'plan':m==='photos'?'photo-'+(mode==='in'?closest():'door'):'walk';if(m==='3d'){mark('');if(mode!=='in')visit('room',true)}};
 addEventListener('hashchange',()=>route());
@@ -267,7 +268,7 @@ addEventListener('hashchange',()=>route());
  const pins=SHOTS.map(([id,l],i)=>{const[x,y,,a]=cams.pose[id],c=(d,r)=>`${(x-Math.sin(a+d)*r).toFixed(3)} ${(-y-Math.cos(a+d)*r).toFixed(3)}`;return`<g class="pin" data-id="${id}" tabindex="0" role="button" aria-label="Photo: ${l}"><path class="cone" d="M${x} ${-y}L${c(.5,.62)}L${c(-.5,.62)}Z"/><circle cx="${x}" cy="${-y}" r=".155"/><text x="${x}" y="${-y+.01}">${i+1}</text></g>`}).join('');
  $('psvg').innerHTML=`<path class="wall" d="M-2.49 3.66H1V-1H-.13V-1.14H-2.49V1.3H-2.14V2.17H-2.49Z"/>
  <path class="open" d="M-.11 3.66H.9M.15-1H.93"/><path class="glass" d="M-.11 3.66H.9"/><path class="door" d="M.15-1V-.22A.78.78 0 0 0 .93-1"/>`+
- '<g class="mine">'+box(-1.157,-3.482,.923,-2.04,'Bed')+box(-2.122,-2.161,-1.732,-1.376,'Shelves',1)+box(-2.478,-.099,-2.184,.3)+box(-.264,-1.241,.961,-.421,'Table')+'</g><g class="take">'+box(-2.447,-1.272,-1.337,-.6,'Wardrobe')+box(-2.443,-3.244,-1.94,-2.19,'Desk',1)+box(-.735,.621,-.134,1.13,'Cabinet')+'</g>'+box(-2.4,.55,-1.86,1.13,'Stove')+box(-1.735,.655,-.735,1.13,'Sink')+box(-2.37,-3.626,-.56,-3.526)+
+ '<g class="mine">'+box(-1.157,-3.482,.923,-2.04,'Bed')+box(-2.122,-2.161,-1.732,-1.376,'Shelves',1)+box(-2.478,-.099,-2.184,.3)+box(-.264,-1.241,.961,-.421,'Table')+'</g><g class="take">'+box(-2.447,-1.272,-1.337,-.6,'Wardrobe')+box(-2.443,-3.244,-1.94,-2.19,'Desk',1)+box(-.735,.621,-.134,1.13,'Cabinet')+box(.94,-1.644,1,-1.384)+'<text class="lab" x=".66" y="1.47">Mirror</text></g>'+box(-2.4,.55,-1.86,1.13,'Stove')+box(-1.735,.655,-.735,1.13,'Sink')+box(-2.37,-3.626,-.56,-3.526)+
  dim(-2.49,4.0,1,4.0,'3.49 m')+dim(-2.85,-1.14,-2.85,3.66,'4.80 m')+`<g id="me"><path class="cone" d="M0 0L-.36-.62L.36-.62Z"/><circle r=".09"/></g>`+pins;
  const goPin=e=>{const p=e.target.closest('.pin');if(p){location.hash='photo-'+p.dataset.id;if(location.hash==='#photo-'+shot&&view!=='photos')route();return}
   if(e.type==='keydown')return;const q=$('psvg').createSVGPoint();q.x=e.clientX;q.y=e.clientY;const w=q.matrixTransform($('psvg').getScreenCTM().inverse());if(w.x<-2.49||w.x>1||w.y<-1.14||w.y>3.66)return;
@@ -276,7 +277,7 @@ addEventListener('hashchange',()=>route());
 const hots=SHOTS.map(([id,l],i)=>{const x=document.createElement('button');x.className='hot';x.hidden=true;x.textContent=i+1;x.setAttribute('aria-label','Go to photo: '+l);x.onclick=()=>{location.hash='photo-'+id};$('hots').append(x);return{id,x,p:camOf(id).p.clone().add(new T.Vector3(0,-.55,0))}});
 const overlay=()=>{const me=document.getElementById('me');me.setAttribute('transform',`translate(${pos.x.toFixed(3)} ${pos.z.toFixed(3)}) rotate(${(-yaw*180/Math.PI).toFixed(1)})`);me.style.display=mode==='in'&&view==='3d'?'':'none';
   for(const p of $('psvg').querySelectorAll('.pin'))p.querySelector('circle').style.fill=view==='photos'&&p.dataset.id===shot?'#fff':'';
-  const v=new T.Vector3();for(const h of free3){v.copy(h.p).applyMatrix4(cam.matrixWorldInverse);let show=bare&&view==='3d'&&v.z<-.3;if(show){v.applyMatrix4(cam.projectionMatrix);const X=(v.x+1)/2*innerWidth,Y=(1-v.y)/2*innerHeight;show=X>50&&X<innerWidth-50&&Y>90&&Y<innerHeight-90;h.x.style.transform=`translate(${X}px,${Y}px) translate(-50%,-50%)`}h.x.hidden=!show}
+  const v=new T.Vector3(),small=innerWidth<=700;for(const h of free3){v.copy(small?h.top:h.p).applyMatrix4(cam.matrixWorldInverse);let show=bare&&view==='3d'&&v.z<-.3;if(show){v.applyMatrix4(cam.projectionMatrix);const X=(v.x+1)/2*innerWidth,Y=small?Math.max(100,(1-v.y)/2*innerHeight-4):(1-v.y)/2*innerHeight;show=X>(small?30:50)&&X<innerWidth-(small?30:50)&&Y>90&&Y<innerHeight-90;h.x.style.transform=`translate(${X}px,${Y}px) translate(-50%,${small?-100:-50}%)`}h.x.hidden=!show}
   for(const h of hots){const d=h.p.distanceTo(pos);v.copy(h.p).applyMatrix4(cam.matrixWorldInverse);let show=view==='photos'&&!tween&&h.id!==shot&&v.z<-.3;if(show){v.applyMatrix4(cam.projectionMatrix);const X=(v.x+1)/2*innerWidth,Y=(1-v.y)/2*innerHeight;show=X>30&&X<innerWidth-30&&Y>90&&Y<innerHeight-100;h.x.style.transform=`translate(${X}px,${Y}px) scale(${Math.max(.7,Math.min(1.1,2/d))})`}h.x.hidden=!show}};
 const size=()=>{const w=innerWidth,h=innerHeight;gl.setPixelRatio(Math.min(devicePixelRatio,2));gl.setSize(w,h,false);cam.aspect=w/h;dirty=true};
 addEventListener('resize',size);size();
@@ -288,8 +289,7 @@ gl.setAnimationLoop(now=>{const dt=Math.min(.05,(now-prev)/1000);prev=now;if(vie
   if(mix!==mixTo){const d=dt/.7;mix=mixTo>mix?Math.min(mixTo,mix+d):Math.max(mixTo,mix-d);applyLight();setEnv();dirty=true}
   if(!dirty)return;dirty=false;if(view!=='3d')ring.visible=false;gl.toneMappingExposure=1+mix*.25;scene.background=mode==='over'?new T.Color(0x0f3d2b).multiplyScalar(1.3):new T.Color(0x000000);aim();gl.render(scene,cam);overlay()});
 for(const i of['modes','plan','tip'])$(i).classList.remove('off');setView(view);if(view==='plan')$('tip').classList.add('off');
-$('load').classList.add('off');setTimeout(()=>{$('load').remove()},1000);setTimeout(hide,9000);
-window.roomReady=true};
+$('load').classList.add('off');setTimeout(()=>{$('load').remove()},1000);hideSoon();window.roomReady=true};
 start().catch(e=>{console.error(e);$('msg').textContent=/WebGL/i.test(e)?'This browser can’t show 3D. Try a recent Chrome, Safari or Firefox.':'The room didn’t load. Reload the page to try again.'});
 }
 </script></body></html>
