@@ -33,7 +33,7 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 #spots button{flex:none}
 #light{right:16px;top:16px}
 #light button{display:flex;align-items:center;gap:10px}
-#light svg{width:20px;height:20px}
+#light [hidden]{display:none}#light svg{width:20px;height:20px}
 #modes{left:16px;top:16px}
 #modes [aria-pressed=true],#spots [aria-pressed=true]{background:var(--cream);color:var(--wall)}
 #tip{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;margin:0;padding:13px 16px;width:max-content;max-width:calc(100vw - 32px);background:#0f3d2bed;border-radius:12px;font-size:15px;transition:opacity .5s}
@@ -48,7 +48,7 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 #plan .pin circle{fill:var(--lime);stroke:var(--wall);stroke-width:.04}#plan .pin text{fill:var(--wall);font-size:.2px;font-weight:700;text-anchor:middle;dominant-baseline:central}#plan .pin{cursor:pointer;outline:none}#plan .pin:focus-visible circle{stroke:#fff}
 #plan .pin .cone{fill:#c5cf5a40}
 #me .cone{fill:#f3ead970}#me circle{fill:#fff;stroke:var(--wall);stroke-width:.05}
-#plan.full~#tip{display:none}#plan .take .lab{font-size:.14px}#psvg.bare .mine{display:none}#plan .bare .take .it{fill:#c5cf5a2e;stroke:var(--lime);stroke-width:.03;stroke-dasharray:.09 .06}#note{display:none}#plan.full:has(.bare) #note{display:block;margin:0;color:var(--lime);font-size:16px}
+#plan.full~#tip{display:none}#plan .take .lab{font-size:.14px}#psvg.bare .mine{display:none}#plan .take .it{fill:#c5cf5a2e;stroke:var(--lime);stroke-width:.03;stroke-dasharray:.09 .06}#note{display:none}#plan.full #note{display:block;margin:0;color:var(--lime);font-size:16px}
 #plan dl{display:none}
 #plan:not(.full) :is(.lab,.dim,.dl){display:none}
 #plan.full{inset:0;width:auto;border-radius:0;background:var(--wall);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,300px);align-items:center;gap:clamp(20px,5vw,72px);padding:84px clamp(16px,6vw,90px) 84px}
@@ -59,7 +59,7 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 .hot[hidden],.free[hidden]{display:none}
 .free{position:fixed;left:0;top:0;pointer-events:none;background:var(--lime);color:#14301f;border-radius:8px;padding:7px 11px;font-size:13px;line-height:1.25;white-space:nowrap}.free b{display:block;font-size:15px}
 @media(max-width:700px){.free{padding:3px 7px;border-radius:6px;font-size:0}.free b{font-size:12px}}
-@media(max-width:700px){#light button{font-size:0;gap:0;padding:0 12px}#modes button{padding:0 12px}#plan.full{grid-template-columns:minmax(0,1fr);align-content:center;gap:18px;padding:76px 16px}#plan.full svg{height:calc(100dvh - 330px)}#plan.full dl{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#plan :is(dt,dd):nth-of-type(3){display:none}#plan.full:has(.bare) #note{grid-row:3;grid-column:1/-1}#plan dt{grid-row:1;font-size:14px}#plan dd{grid-row:2;margin:0;font-size:25px}#plan dd small{font-size:13px}}
+@media(max-width:700px){#light button{font-size:0;gap:0;padding:0 12px}#modes button{padding:0 12px}#plan.full{grid-template-columns:minmax(0,1fr);align-content:center;gap:18px;padding:76px 16px}#plan.full svg{height:calc(100dvh - 330px)}#plan.full dl{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#plan :is(dt,dd):nth-of-type(3){display:none}#plan.full #note{grid-row:3;grid-column:1/-1}#plan dt{grid-row:1;font-size:14px}#plan dd{grid-row:2;margin:0;font-size:25px}#plan dd small{font-size:13px}}
 #outside{position:fixed;inset:0;background:var(--wall);display:grid;grid-template-columns:3fr 2fr;gap:16px;padding:84px 16px 16px}#outside[hidden],#outside:not([hidden])~#tip{display:none}
 #outside iframe{width:100%;height:100%;border:0;border-radius:12px;background:#0a2a1e;color-scheme:light}
 @media(max-width:700px){#modes button{padding:0 10px}#light{right:auto;left:16px;top:80px}#outside{grid-template-columns:none;grid-template-rows:3fr 2fr;gap:12px;padding:80px 12px 12px}}
@@ -222,9 +222,10 @@ const setView=v=>{const was=view;view=v;if(v!=='plan'&&v!=='outside')setBare(emp
   $('plan').classList.toggle('full',v==='plan');$('plan').classList.toggle('off',v==='outside');$('outside').hidden=v!=='outside';
   // Street View and the map load only when someone opens them.
   if(v==='outside')for(const f of $('outside').children)f.src||=f.dataset.src;
-  $('light').classList.toggle('off',v!=='3d');$('spots').classList.toggle('off',v==='plan'||v==='outside');$('psvg').setAttribute('viewBox',v==='plan'?'-3.3 -1.75 4.75 6.1':'-2.72 -1.37 3.95 5.27');
+  $('light').classList.toggle('off',v!=='3d'&&v!=='plan');$('sw').hidden=v==='plan';$('spots').classList.toggle('off',v==='plan'||v==='outside');$('psvg').setAttribute('viewBox',v==='plan'?'-3.3 -1.75 4.75 6.1':'-2.72 -1.37 3.95 5.27');
   if(v!==was||!$('spots').children.length)nav();if(calm){applyLight();setEnv()}dirty=true};
-const route=jump=>{const h=location.hash.slice(1);if(h==='plan'||h==='outside')setView(h);else if(h.startsWith('photo-')&&cams.pose[h.slice(6)])open(h.slice(6),jump===true);else{setView('3d');if(h==='walk')return;visit(h,jump===true)}};
+// A page opened on one of these has no camera spot yet, so stand in the room first.
+const route=jump=>{const h=location.hash.slice(1);if(jump===true&&/^(plan|outside|walk)$/.test(h))visit('room',true);if(h==='plan'||h==='outside')setView(h);else if(h.startsWith('photo-')&&cams.pose[h.slice(6)])open(h.slice(6),jump===true);else{setView('3d');if(h==='walk')return;visit(h,jump===true)}};
 const visit=(id,jump)=>{const s=SPOTS.find(s=>s.id===id)??SPOTS[0];mark(s.id);fov=62;
   const was=mode;mode=s.at?'in':'over';roof.visible=out.visible=mode==='in';tween=null;
   if(s.at){const p=b(...s.at),[y,q]=look(p,b(...s.to));if(jump||was==='over'){pos.copy(p);yaw=y;pitch=q}else go(p,y,q)}dirty=true};
