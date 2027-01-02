@@ -60,13 +60,19 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 .free{position:fixed;left:0;top:0;pointer-events:none;background:var(--lime);color:#14301f;border-radius:8px;padding:7px 11px;font-size:13px;line-height:1.25;white-space:nowrap}.free b{display:block;font-size:15px}
 @media(max-width:700px){.free{padding:3px 7px;border-radius:6px;font-size:0}.free b{font-size:12px}}
 @media(max-width:700px){#light button{font-size:0;gap:0;padding:0 12px}#modes button{padding:0 12px}#plan.full{grid-template-columns:minmax(0,1fr);align-content:center;gap:18px;padding:76px 16px}#plan.full svg{height:calc(100dvh - 330px)}#plan.full dl{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}#plan :is(dt,dd):nth-of-type(3){display:none}#plan.full:has(.bare) #note{grid-row:3;grid-column:1/-1}#plan dt{grid-row:1;font-size:14px}#plan dd{grid-row:2;margin:0;font-size:25px}#plan dd small{font-size:13px}}
+#outside{position:fixed;inset:0;background:var(--wall);display:grid;grid-template-columns:3fr 2fr;gap:16px;padding:84px 16px 16px}#outside[hidden],#outside:not([hidden])~#tip{display:none}
+#outside iframe{width:100%;height:100%;border:0;border-radius:12px;background:#0a2a1e;color-scheme:light}
+@media(max-width:700px){#modes button{padding:0 10px}#light{right:auto;left:16px;top:80px}#outside{grid-template-columns:none;grid-template-rows:3fr 2fr;gap:12px;padding:80px 12px 12px}}
 .off{opacity:0;pointer-events:none}
 </style></head><body>
 <canvas id="view" tabindex="0" aria-label="3D view of the room. Drag to look around, arrow keys to walk."></canvas>
 <div id="hots"></div>
 <section id="plan" class="off" aria-label="Floor plan"><svg id="psvg" viewBox="-2.72 -1.37 3.95 5.27"></svg>
 <dl><dt>Floor area</dt><dd>16.3 m²</dd><dt>Ceiling height</dt><dd>2.40 m<small>2.30 m under the beams</small></dd><dt>Size</dt><dd>3.49 × 4.80 m<small>at the widest points</small></dd><dt id="note">Dashed outlines: free to take over</dt></dl></section>
-<div class="ui off" id="modes" role="group" aria-label="View"><button data-m="3d">3D</button><button data-m="photos">Photos</button><button data-m="plan">Floor plan</button></div>
+<section id="outside" aria-label="Outside" hidden>
+<iframe title="Street View of the house" allowfullscreen data-src="https://www.google.com/maps/embed?pb=!4v1!6m8!1m7!1sq59TgNJXe-o3-VyrZRcnwA!2m2!1d53.2159297!2d6.5521734!3f148.56!4f3.15!5f0.78"></iframe>
+<iframe title="Map of Groningen with the house marked" data-src="https://www.openstreetmap.org/export/embed.html?bbox=6.5370,53.2070,6.5810,53.2250&amp;layer=mapnik&amp;marker=53.21584,6.55225"></iframe></section>
+<div class="ui off" id="modes" role="group" aria-label="View"><button data-m="3d">3D</button><button data-m="photos">Photos</button><button data-m="plan">Floor plan</button><button data-m="outside">Outside</button></div>
 <p id="tip" class="off">Drag to look around. Tap the floor to walk, or use the arrow keys.</p>
 <div class="ui off" id="light"><button id="sw" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l3 9H3z"/><path d="M10 12v2M6 17l1-1.500M14 17l-1-1.500"/></svg><span id="swt">Lamp on</span></button><button id="em" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 9V5.500A1.500 1.500 0 0 1 6.500 4h7A1.500 1.500 0 0 1 15 5.500V9M2.500 9.500v5h15v-5a1.500 1.500 0 0 0-3 0V11h-9V9.500a1.500 1.500 0 0 0-3 0zM4.500 14.500V17M15.500 14.500V17"/></svg><span id="emt">Hide furniture</span></button></div>
 <nav class="ui off" id="spots" aria-label="Spots in the room"></nav>
@@ -211,11 +217,14 @@ const open=(id,jump)=>{const c=camOf(id),was=mode;shot=id;sheet(id);mode='in';ro
 const closest=()=>{let best='door',bd=1e9;for(const[id]of SHOTS){const c=camOf(id),d=c.p.distanceTo(pos)+Math.abs(near(c.yaw)-yaw)*.9;if(d<bd){bd=d;best=id}}return best};
 const nav=()=>{$('spots').innerHTML='';const L=view==='photos'?SHOTS.map(([id,label])=>({id,label,h:'photo-'+id})):SPOTS.map(s=>({...s,h:s.id}));
   for(const s of L){const x=document.createElement('button');x.textContent=s.label;x.dataset.id=s.id;x.onclick=()=>{if(location.hash==='#'+s.h)route();else location.hash=s.h};$('spots').append(x)}mark(spot)};
-const setView=v=>{const was=view;view=v;if(v!=='plan')setBare(empty&&v==='3d');$('psvg').classList.toggle('bare',empty&&v!=='photos');$('tip').textContent=v==='photos'?'Drag to look around. Tap a number to jump to that photo.':!location.hash||location.hash==='#overview'?'Drag to turn the room. Tap the floor to step inside.':'Drag to look around. Tap the floor to walk, or use the arrow keys.';bothTo=v==='photos'?1:0;if(calm){both=bothTo}
+const setView=v=>{const was=view;view=v;if(v!=='plan'&&v!=='outside')setBare(empty&&v==='3d');$('psvg').classList.toggle('bare',empty&&v!=='photos');$('tip').textContent=v==='photos'?'Drag to look around. Tap a number to jump to that photo.':!location.hash||location.hash==='#overview'?'Drag to turn the room. Tap the floor to step inside.':'Drag to look around. Tap the floor to walk, or use the arrow keys.';bothTo=v==='photos'?1:0;if(calm){both=bothTo}
   for(const x of $('modes').children)x.setAttribute('aria-pressed',x.dataset.m===v);
-  $('plan').classList.toggle('full',v==='plan');$('light').classList.toggle('off',v!=='3d');$('spots').classList.toggle('off',v==='plan');$('psvg').setAttribute('viewBox',v==='plan'?'-3.3 -1.75 4.75 6.1':'-2.72 -1.37 3.95 5.27');
+  $('plan').classList.toggle('full',v==='plan');$('plan').classList.toggle('off',v==='outside');$('outside').hidden=v!=='outside';
+  // Street View and the map load only when someone opens them.
+  if(v==='outside')for(const f of $('outside').children)f.src||=f.dataset.src;
+  $('light').classList.toggle('off',v!=='3d');$('spots').classList.toggle('off',v==='plan'||v==='outside');$('psvg').setAttribute('viewBox',v==='plan'?'-3.3 -1.75 4.75 6.1':'-2.72 -1.37 3.95 5.27');
   if(v!==was||!$('spots').children.length)nav();if(calm){applyLight();setEnv()}dirty=true};
-const route=jump=>{const h=location.hash.slice(1);if(h==='plan')setView('plan');else if(h.startsWith('photo-')&&cams.pose[h.slice(6)])open(h.slice(6),jump===true);else{setView('3d');if(h==='walk')return;visit(h,jump===true)}};
+const route=jump=>{const h=location.hash.slice(1);if(h==='plan'||h==='outside')setView(h);else if(h.startsWith('photo-')&&cams.pose[h.slice(6)])open(h.slice(6),jump===true);else{setView('3d');if(h==='walk')return;visit(h,jump===true)}};
 const visit=(id,jump)=>{const s=SPOTS.find(s=>s.id===id)??SPOTS[0];mark(s.id);fov=62;
   const was=mode;mode=s.at?'in':'over';roof.visible=out.visible=mode==='in';tween=null;
   if(s.at){const p=b(...s.at),[y,q]=look(p,b(...s.to));if(jump||was==='over'){pos.copy(p);yaw=y;pitch=q}else go(p,y,q)}dirty=true};
@@ -230,7 +239,7 @@ const step=dt=>{let f=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1
   let x=pos.x,y=-pos.z;if(!free(x,y)){const[a,c]=snap(x,y),k=Math.min(1,dt*6);if(Math.hypot(a-x,c-y)>.06){x+=(a-x)*k;y+=(c-y)*k}else{x=a;y=c}pos.set(x,pos.y,-y)}
   else{const v=dt*1.35,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v,dy=(Math.cos(yaw)*f+Math.sin(yaw)*s)*v;if(free(x+dx,y+dy)){x+=dx;y+=dy}else if(free(x+dx,y))x+=dx;else if(free(x,y+dy))y+=dy;pos.set(x,pos.y,-y)}
   pos.y+=(EYE-pos.y)*Math.min(1,dt*5)};
-addEventListener('keydown',e=>{if(e.target.closest?.('button')&&!/^Arrow|^Key[WASD]$/.test(e.code)||e.metaKey||e.ctrlKey)return;if(e.target.closest?.('#plan')||view==='plan')return;
+addEventListener('keydown',e=>{if(e.target.closest?.('button')&&!/^Arrow|^Key[WASD]$/.test(e.code)||e.metaKey||e.ctrlKey)return;if(e.target.closest?.('#plan')||view==='plan'||view==='outside')return;
   if(view==='photos'&&/^Arrow(Left|Right)$/.test(e.code)){const i=SHOTS.findIndex(s=>s[0]===shot);location.hash='photo-'+SHOTS[(i+(e.code==='ArrowRight'?1:5))%6][0];e.preventDefault();return}
   if(view==='photos')return;
   if(/^Arrow|^Key[WASD]$/.test(e.code)){keys[e.code]=1;e.preventDefault();hide()}else if(e.code==='KeyL'&&view==='3d')flip()});
@@ -260,7 +269,7 @@ const flip=()=>{lampOn=!lampOn;mixTo=lampOn?1:0;if(calm)mix=mixTo;$('sw').setAtt
 $('sw').onclick=flip;
 $('em').onclick=()=>{empty=!empty;$('em').setAttribute('aria-pressed',empty);$('emt').textContent=empty?'Show furniture':'Hide furniture';setBare(empty);if(empty&&view==='3d'){$('tip').textContent='Outlined furniture is free to take over.';$('tip').classList.remove('off');hideSoon()}else hide();dirty=true};
 // "walk" keeps the camera where it is, so leaving Photos lands on the same view in 3D.
-for(const x of $('modes').children)x.onclick=()=>{const m=x.dataset.m;if(m===view)return;location.hash=m==='plan'?'plan':m==='photos'?'photo-'+(mode==='in'?closest():'door'):'walk';if(m==='3d'){mark('');if(mode!=='in')visit('room',true)}};
+for(const x of $('modes').children)x.onclick=()=>{const m=x.dataset.m;if(m===view)return;location.hash=m==='plan'||m==='outside'?m:m==='photos'?'photo-'+(mode==='in'?closest():'door'):'walk';if(m==='3d'){mark('');if(mode!=='in')visit('room',true)}};
 addEventListener('hashchange',()=>route());
 // floor plan, in metres
 {const box=(x0,y0,x1,y1,l,rot)=>`<rect class="it" x="${x0}" y="${-y1}" width="${(x1-x0).toFixed(3)}" height="${(y1-y0).toFixed(3)}" rx=".02"/>`+(l?`<text class="lab" x="${(x0+x1)/2}" y="${-(y0+y1)/2}"${rot?` transform="rotate(-90 ${(x0+x1)/2} ${-(y0+y1)/2})"`:''}>${l}</text>`:'');
@@ -283,7 +292,7 @@ const size=()=>{const w=innerWidth,h=innerHeight;gl.setPixelRatio(Math.min(devic
 addEventListener('resize',size);size();
 route(true);
 let prev=performance.now();const ease=t=>t<.5?4*t*t*t:1-(-2*t+2)**3/2;
-gl.setAnimationLoop(now=>{const dt=Math.min(.05,(now-prev)/1000);prev=now;if(view==='plan')return;step(dt);fade(dt);
+gl.setAnimationLoop(now=>{const dt=Math.min(.05,(now-prev)/1000);prev=now;if(view==='plan'||view==='outside')return;step(dt);fade(dt);
   if(tween){const w=tween;w.t=Math.min(1,w.t+dt*1000/w.ms);const k=ease(w.t);pos.lerpVectors(w.p0,w.p1,k);yaw=w.y0+(w.y1-w.y0)*k;pitch=w.q0+(w.q1-w.q0)*k;if(w.t===1)tween=null;dirty=true}
   if(both!==bothTo){const d=dt/.7;both=bothTo>both?Math.min(bothTo,both+d):Math.max(bothTo,both-d);applyLight();setEnv();dirty=true}
   if(mix!==mixTo){const d=dt/.7;mix=mixTo>mix?Math.min(mixTo,mix+d):Math.max(mixTo,mix-d);applyLight();setEnv();dirty=true}
