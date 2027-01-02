@@ -29,7 +29,8 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 #bar i{display:block;height:100%;width:0;background:var(--lime)}
 #msg{margin:10px 0 0;min-height:1.4em}
 .ui{position:fixed;background:#0f3d2bed;border-radius:12px;padding:4px;display:flex;gap:2px}
-#spots{left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);max-width:calc(100vw - 24px);overflow-x:auto;scrollbar-width:none}
+#views{left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px)}#views>button{flex:none;width:44px;padding:0;display:grid;place-items:center}#views svg{width:20px;height:20px}
+#spots{position:relative;display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;border-radius:8px}
 #spots button{flex:none}
 #light{right:16px;top:16px}
 #light button{display:flex;align-items:center;gap:10px}
@@ -75,7 +76,7 @@ button:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 <div class="ui off" id="modes" role="group" aria-label="View"><button data-m="3d">3D</button><button data-m="photos">Photos</button><button data-m="plan">Floor plan</button><button data-m="outside">Outside</button></div>
 <p id="tip" class="off">Drag to look around. Tap the floor to walk, or use the arrow keys.</p>
 <div class="ui off" id="light"><button id="sw" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M6 3h8l3 9H3z"/><path d="M10 12v2M6 17l1-1.500M14 17l-1-1.500"/></svg><span id="swt">Lamp on</span></button><button id="em" aria-pressed="false"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="M5 9V5.500A1.500 1.500 0 0 1 6.500 4h7A1.500 1.500 0 0 1 15 5.500V9M2.500 9.500v5h15v-5a1.500 1.500 0 0 0-3 0V11h-9V9.500a1.500 1.500 0 0 0-3 0zM4.500 14.500V17M15.500 14.500V17"/></svg><span id="emt">Hide furniture</span></button></div>
-<nav class="ui off" id="spots" aria-label="Spots in the room"></nav>
+<div class="ui off" id="views"><button id="prev" aria-label="Previous view"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.500 4l-6 6 6 6"/></svg></button><nav id="spots" aria-label="Spots in the room"></nav><button id="next" aria-label="Next view"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.500 4l6 6-6 6"/></svg></button></div>
 <div id="load"><h1>Jozef Israëlsstraat 56A</h1><div id="bar"><i></i></div><p id="msg" role="status">Loading the room</p></div>
 <script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/objects/":"./lib/addons/"}}</script>
 <script type="module">
@@ -197,7 +198,11 @@ const look=(p,t)=>{const d=t.clone().sub(p);return[Math.atan2(-d.x,-d.z),Math.at
 const near=a=>a-2*Math.PI*Math.round((a-yaw)/(2*Math.PI));
 const go=(p,y,pt,ms=1100)=>{if(calm){pos.copy(p);if(y!=null){yaw=y;pitch=pt}dirty=true;return}
   tween={t:0,ms,p0:pos.clone(),p1:p.clone(),y0:yaw,y1:y==null?yaw:near(y),q0:pitch,q1:pt??pitch}};
-const mark=id=>{spot=id;for(const x of $('spots').children)x.setAttribute('aria-pressed',x.dataset.id===id)};
+let lastSpot='';
+const mark=id=>{spot=id;if(id)lastSpot=id;const n=$('spots');for(const x of n.children){const on=x.dataset.id===id;x.setAttribute('aria-pressed',on);if(on)n.scrollTo({left:x.offsetLeft-(n.clientWidth-x.offsetWidth)/2,behavior:calm?'auto':'smooth'})}};
+// < and > step through the views in the bar. After walking off, they carry on from the last one.
+const turn=d=>{const L=[...$('spots').children],i=L.findIndex(x=>x.dataset.id===lastSpot);L[i<0?(d>0?0:L.length-1):(i+d+L.length)%L.length].click()};
+$('prev').onclick=()=>turn(-1);$('next').onclick=()=>turn(1);
 // Photos: each picture is a warped sheet placed where the phone was, over the 3D room.
 let view='3d',shot=null,shotTo=null;
 const sheets={},[LF,K1,K2]=cams.lens;
@@ -221,7 +226,7 @@ const setView=v=>{const was=view;view=v;if(v!=='plan'&&v!=='outside')setBare(emp
   $('plan').classList.toggle('full',v==='plan');$('plan').classList.toggle('off',v==='outside');$('outside').hidden=v!=='outside';
   // Street View and the map load only when someone opens them.
   if(v==='outside')for(const f of $('outside').children)f.src||=f.dataset.src;
-  $('light').classList.toggle('off',v!=='3d'&&v!=='plan');$('sw').hidden=v==='plan';$('spots').classList.toggle('off',v==='plan'||v==='outside');$('psvg').setAttribute('viewBox',v==='plan'?'-3.3 -1.75 4.75 6.1':'-2.72 -1.37 3.95 5.27');
+  $('light').classList.toggle('off',v!=='3d'&&v!=='plan');$('sw').hidden=v==='plan';$('views').classList.toggle('off',v==='plan'||v==='outside');$('psvg').setAttribute('viewBox',v==='plan'?'-3.3 -1.75 4.75 6.1':'-2.72 -1.37 3.95 5.27');
   if(v!==was||!$('spots').children.length)nav();if(calm){applyLight();setEnv()}dirty=true};
 // A page opened on one of these has no camera spot yet, so stand in the room first.
 const route=jump=>{const h=location.hash.slice(1);if(jump===true&&/^(plan|outside|walk)$/.test(h))visit('room',true);if(h==='plan'||h==='outside')setView(h);else if(h.startsWith('photo-')&&cams.pose[h.slice(6)])open(h.slice(6),jump===true);else{setView('3d');if(h==='walk')return;visit(h,jump===true)}};
@@ -240,7 +245,7 @@ const step=dt=>{let f=(keys.ArrowUp||keys.KeyW?1:0)-(keys.ArrowDown||keys.KeyS?1
   else{const v=dt*1.35,dx=(-Math.sin(yaw)*f+Math.cos(yaw)*s)*v,dy=(Math.cos(yaw)*f+Math.sin(yaw)*s)*v;if(free(x+dx,y+dy)){x+=dx;y+=dy}else if(free(x+dx,y))x+=dx;else if(free(x,y+dy))y+=dy;pos.set(x,pos.y,-y)}
   pos.y+=(EYE-pos.y)*Math.min(1,dt*5)};
 addEventListener('keydown',e=>{if(e.target.closest?.('button')&&!/^Arrow|^Key[WASD]$/.test(e.code)||e.metaKey||e.ctrlKey)return;if(e.target.closest?.('#plan')||view==='plan'||view==='outside')return;
-  if(view==='photos'&&/^Arrow(Left|Right)$/.test(e.code)){const i=SHOTS.findIndex(s=>s[0]===shot);location.hash='photo-'+SHOTS[(i+(e.code==='ArrowRight'?1:5))%6][0];e.preventDefault();return}
+  if(view==='photos'&&/^Arrow(Left|Right)$/.test(e.code)){turn(e.code==='ArrowRight'?1:-1);e.preventDefault();return}
   if(view==='photos')return;
   if(/^Arrow|^Key[WASD]$/.test(e.code)){keys[e.code]=1;e.preventDefault();hide()}else if(e.code==='KeyL'&&view==='3d')flip()});
 addEventListener('keyup',e=>{keys[e.code]=0});addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
